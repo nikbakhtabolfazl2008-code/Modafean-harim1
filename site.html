@@ -1,0 +1,3754 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Matchday Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --royal:#07158F;
+  --deep:#083E91;
+  --teal1:#075B73;
+  --teal2:#056B70;
+  --glass-bg: rgba(255,255,255,0.08);
+  --glass-border: rgba(255,255,255,0.22);
+  --glass-hi: rgba(255,255,255,0.35);
+  --glow-cyan: rgba(56,225,255,0.55);
+  --white-90: rgba(255,255,255,0.92);
+  --white-75: rgba(255,255,255,0.75);
+  --green: #34d67a;
+  --red: #ff5f6d;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{ margin:0; padding:0; height:100%; color:var(--white-90); overflow-x:hidden; }
+body{
+  min-height:100dvh;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--royal) 0%, transparent 55%),
+    radial-gradient(120% 90% at 100% 100%, var(--teal2) 0%, transparent 55%),
+    linear-gradient(135deg, var(--royal) 0%, var(--deep) 45%, var(--teal1) 75%, var(--teal2) 100%);
+  background-attachment: fixed;
+  position:relative;
+}
+body.lang-fa{ font-family:'Vazirmatn', system-ui, sans-serif; }
+body.lang-en{ font-family:'Inter', system-ui, sans-serif; }
+body::before{
+  content:'';
+  position:fixed; inset:0;
+  background: radial-gradient(60% 40% at 20% 15%, rgba(255,255,255,0.06), transparent 60%);
+  animation: drift 26s ease-in-out infinite alternate;
+  pointer-events:none;
+  z-index:0;
+}
+@keyframes drift{ from{ transform:translate(-2%,-2%) scale(1);} to{ transform:translate(2%,3%) scale(1.05);} }
+@media (prefers-reduced-motion: reduce){ body::before{animation:none;} }
+
+/* ---------- light mode (applies to everyone, signed in or not) ---------- */
+/* Light mode only swaps the page background for a lighter blue; everything else (glass cards, text, icons) stays as-is. */
+body.theme-light{
+  background:
+    radial-gradient(120% 90% at 0% 0%, #2f8fe6 0%, transparent 55%),
+    radial-gradient(120% 90% at 100% 100%, #4fc3dc 0%, transparent 55%),
+    linear-gradient(135deg, #2f8fe6 0%, #3aa0e6 45%, #4fc3dc 75%, #6fd3e0 100%);
+  background-attachment: fixed;
+}
+
+#app{
+  position:relative; z-index:1;
+  max-width:1300px;
+  margin:0 auto;
+  min-height:100dvh;
+  padding-top: calc(var(--safe-top) + 14px);
+  padding-bottom: calc(var(--safe-bottom) + 130px);
+  padding-left: clamp(12px, 4vw, 28px);
+  padding-right: clamp(12px, 4vw, 28px);
+}
+
+.glass{
+  background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  border-radius: 40px;
+  box-shadow:
+    inset 1px 1px 1px rgba(255,255,255,0.35),
+    inset -6px -6px 20px rgba(0,0,0,0.15),
+    0 20px 45px rgba(0,20,40,0.35);
+  position:relative;
+}
+.glass::after{
+  content:'';
+  position:absolute; inset:0;
+  border-radius:inherit;
+  background: linear-gradient(120deg, rgba(255,255,255,0.25) 0%, transparent 30%);
+  pointer-events:none;
+}
+.dim{ color:var(--white-75); }
+
+.topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; padding:0 4px; gap:10px; }
+.brand{ font-weight:800; font-size:clamp(18px,4.5vw,22px); letter-spacing:.3px; }
+.topbar-right{ display:flex; align-items:center; gap:8px; }
+.conn{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--white-75); padding:6px 12px; border-radius:20px; }
+.conn .dot{width:8px;height:8px;border-radius:50%;background:var(--green); box-shadow:0 0 8px var(--green);}
+.conn.lost .dot{background:var(--red); box-shadow:0 0 8px var(--red);}
+.langtoggle{ display:flex; padding:3px; border-radius:16px; font-size:11px; font-weight:700; cursor:pointer; }
+.langtoggle span{ padding:5px 10px; border-radius:13px; color:var(--white-75); }
+.langtoggle span.active{ background:rgba(56,225,255,.25); color:#fff; }
+
+.page{ display:none; animation: fadein .28s ease; }
+.page.active{ display:block; }
+@keyframes fadein{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+/* ---------- news / articles feed ---------- */
+.new-post-btn{ display:flex; align-items:center; justify-content:center; gap:8px; padding:18px; margin-bottom:16px; cursor:pointer; font-weight:700; font-size:14px; border-style:dashed; }
+.new-post-btn .plus-ic{ font-size:20px; font-weight:400; line-height:1; }
+.compose-panel{ padding:20px; margin-bottom:18px; }
+.compose-images{ display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+.compose-image-slot{
+  width:84px; height:84px; border-radius:18px; border:1px dashed var(--glass-border);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative;
+  overflow:hidden; background:rgba(255,255,255,.05); flex-shrink:0;
+}
+.compose-image-slot img{ max-width:100%; max-height:100%; object-fit:contain; }
+.compose-image-slot .plus-ic{ font-size:22px; font-weight:300; color:var(--white-75); }
+.compose-image-slot .remove-x{
+  position:absolute; top:2px; inset-inline-end:2px; background:rgba(0,0,0,.65); color:#fff;
+  border-radius:50%; width:18px; height:18px; font-size:11px; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2;
+}
+.compose-textarea{
+  width:100%; min-height:120px; padding:14px 16px; border-radius:24px; border:1px solid var(--glass-border);
+  background:rgba(255,255,255,.08); color:#fff; font-family:inherit; font-size:14px; resize:vertical; outline:none;
+}
+.compose-textarea:focus{ border-color:rgba(56,225,255,.7); box-shadow:0 0 0 3px rgba(56,225,255,.15); }
+.compose-actions{ display:flex; gap:10px; margin-top:12px; }
+
+.post-card{ padding:20px; margin-bottom:18px; position:relative; cursor:pointer; transition:box-shadow .2s ease; }
+.post-card:hover{ box-shadow:0 0 0 1px rgba(56,225,255,.25), 0 4px 18px rgba(0,0,0,.25); }
+.post-admin-actions{ position:absolute; top:14px; inset-inline-end:14px; display:flex; gap:6px; z-index:2; }
+.chip-btn{
+  background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,.3);
+  color:#fff; border-radius:14px; padding:5px 9px; font-size:11px; cursor:pointer;
+  transition:box-shadow .15s ease, background .15s ease;
+}
+.chip-btn:hover{ background:rgba(56,225,255,.3); box-shadow:0 0 8px var(--glow-cyan); }
+.chip-btn.danger:hover{ background:rgba(255,80,90,.35); box-shadow:0 0 8px rgba(255,90,100,.5); }
+.post-text{ font-size:15px; line-height:1.9; white-space:pre-wrap; margin:0; }
+.post-meta{ font-size:11.5px; color:var(--white-75); margin-top:10px; }
+
+/* ---- حالت جمع‌شده: استک عکس‌های افقی به‌سبک اینستاگرام + یک خط متن ---- */
+.post-collapsed-stack{ position:relative; width:180px; height:118px; margin:6px auto 14px; transition:width .15s ease, height .15s ease; }
+.post-collapsed-stack .stack-img{
+  position:absolute; width:148px; height:96px; object-fit:cover; border-radius:14px;
+  border:2px solid rgba(255,255,255,.18); box-shadow:0 8px 16px rgba(0,0,0,.35);
+  background:#111; transition:transform .3s cubic-bezier(.4,0,.2,1), top .3s cubic-bezier(.4,0,.2,1), left .3s cubic-bezier(.4,0,.2,1), width .15s ease, height .15s ease;
+  touch-action: pan-y;
+}
+.post-collapsed-stack .stack-img:nth-of-type(1){ top:16px; left:2px; transform:rotate(-9deg); z-index:1; }
+.post-collapsed-stack .stack-img:nth-of-type(2){ top:6px; left:18px; transform:rotate(4deg); z-index:2; }
+.post-collapsed-stack .stack-img:nth-of-type(3){ top:0; left:32px; transform:rotate(-2deg); z-index:3; }
+/* موس روی کل استک: عکس‌ها کاملاً از هم باز می‌شوند تا هیچ‌کدوم روی هم نیفتند */
+.post-collapsed-stack:hover .stack-img:nth-of-type(1){ transform:rotate(-24deg) translate(-52px, 16px); }
+.post-collapsed-stack.touch-spread .stack-img:nth-of-type(1){ transform:rotate(-24deg) translate(-52px, 16px); }
+.post-collapsed-stack:hover .stack-img:nth-of-type(2){ transform:rotate(0deg) translate(0, -14px); }
+.post-collapsed-stack.touch-spread .stack-img:nth-of-type(2){ transform:rotate(0deg) translate(0, -14px); }
+.post-collapsed-stack:hover .stack-img:nth-of-type(3){ transform:rotate(22deg) translate(52px, -18px); }
+.post-collapsed-stack.touch-spread .stack-img:nth-of-type(3){ transform:rotate(22deg) translate(52px, -18px); }
+/* ---- عکس‌های عمودی: قد بلندتر و کارتی، مثل اسکرین‌شات‌های روی هم ---- */
+.post-collapsed-stack.stack-portrait{ width:190px; height:208px; }
+.post-collapsed-stack.stack-portrait .stack-img{
+  width:118px; height:198px; border-radius:18px;
+}
+.post-collapsed-stack.stack-portrait .stack-img:nth-of-type(1){ top:12px; left:2px; transform:rotate(-8deg); }
+.post-collapsed-stack.stack-portrait .stack-img:nth-of-type(2){ top:5px; left:28px; transform:rotate(3deg); }
+.post-collapsed-stack.stack-portrait .stack-img:nth-of-type(3){ top:0; left:54px; transform:rotate(-2deg); }
+.post-collapsed-stack.stack-portrait:hover .stack-img:nth-of-type(1){ transform:rotate(-20deg) translate(-46px, 20px); }
+.post-collapsed-stack.stack-portrait.touch-spread .stack-img:nth-of-type(1){ transform:rotate(-20deg) translate(-46px, 20px); }
+.post-collapsed-stack.stack-portrait:hover .stack-img:nth-of-type(2){ transform:rotate(0deg) translate(0, -12px); }
+.post-collapsed-stack.stack-portrait.touch-spread .stack-img:nth-of-type(2){ transform:rotate(0deg) translate(0, -12px); }
+.post-collapsed-stack.stack-portrait:hover .stack-img:nth-of-type(3){ transform:rotate(18deg) translate(50px, -22px); }
+.post-collapsed-stack.stack-portrait.touch-spread .stack-img:nth-of-type(3){ transform:rotate(18deg) translate(50px, -22px); }
+/* ---- بیش از ۳ عکس: یه لایه‌ی چهارمِ عقب‌تر هم نشون بده (مثل نمونه) ---- */
+.post-collapsed-stack.stack-has-more{ width:206px; }
+.post-collapsed-stack.stack-has-more .stack-img:nth-of-type(1){ top:20px; left:0; transform:rotate(-12deg); z-index:1; }
+.post-collapsed-stack.stack-has-more .stack-img:nth-of-type(2){ top:12px; left:14px; transform:rotate(-5deg); z-index:2; }
+.post-collapsed-stack.stack-has-more .stack-img:nth-of-type(3){ top:5px; left:28px; transform:rotate(3deg); z-index:3; }
+.post-collapsed-stack.stack-has-more .stack-img:nth-of-type(4){ top:0; left:42px; transform:rotate(-2deg); z-index:4; }
+.post-collapsed-stack.stack-has-more:hover .stack-img:nth-of-type(1){ transform:rotate(-28deg) translate(-68px, 20px); }
+.post-collapsed-stack.stack-has-more.touch-spread .stack-img:nth-of-type(1){ transform:rotate(-28deg) translate(-68px, 20px); }
+.post-collapsed-stack.stack-has-more:hover .stack-img:nth-of-type(2){ transform:rotate(-9deg) translate(-22px, -8px); }
+.post-collapsed-stack.stack-has-more.touch-spread .stack-img:nth-of-type(2){ transform:rotate(-9deg) translate(-22px, -8px); }
+.post-collapsed-stack.stack-has-more:hover .stack-img:nth-of-type(3){ transform:rotate(10deg) translate(22px, -14px); }
+.post-collapsed-stack.stack-has-more.touch-spread .stack-img:nth-of-type(3){ transform:rotate(10deg) translate(22px, -14px); }
+.post-collapsed-stack.stack-has-more:hover .stack-img:nth-of-type(4){ transform:rotate(28deg) translate(68px, -24px); }
+.post-collapsed-stack.stack-has-more.touch-spread .stack-img:nth-of-type(4){ transform:rotate(28deg) translate(68px, -24px); }
+
+.post-collapsed-stack.stack-portrait.stack-has-more{ width:224px; }
+.post-collapsed-stack.stack-portrait.stack-has-more .stack-img:nth-of-type(1){ top:18px; left:0; transform:rotate(-11deg); }
+.post-collapsed-stack.stack-portrait.stack-has-more .stack-img:nth-of-type(2){ top:10px; left:22px; transform:rotate(-4deg); }
+.post-collapsed-stack.stack-portrait.stack-has-more .stack-img:nth-of-type(3){ top:4px; left:44px; transform:rotate(3deg); }
+.post-collapsed-stack.stack-portrait.stack-has-more .stack-img:nth-of-type(4){ top:0; left:66px; transform:rotate(-2deg); }
+.post-collapsed-stack.stack-portrait.stack-has-more:hover .stack-img:nth-of-type(1){ transform:rotate(-25deg) translate(-62px, 22px); }
+.post-collapsed-stack.stack-portrait.stack-has-more.touch-spread .stack-img:nth-of-type(1){ transform:rotate(-25deg) translate(-62px, 22px); }
+.post-collapsed-stack.stack-portrait.stack-has-more:hover .stack-img:nth-of-type(2){ transform:rotate(-8deg) translate(-20px, -6px); }
+.post-collapsed-stack.stack-portrait.stack-has-more.touch-spread .stack-img:nth-of-type(2){ transform:rotate(-8deg) translate(-20px, -6px); }
+.post-collapsed-stack.stack-portrait.stack-has-more:hover .stack-img:nth-of-type(3){ transform:rotate(9deg) translate(22px, -12px); }
+.post-collapsed-stack.stack-portrait.stack-has-more.touch-spread .stack-img:nth-of-type(3){ transform:rotate(9deg) translate(22px, -12px); }
+.post-collapsed-stack.stack-portrait.stack-has-more:hover .stack-img:nth-of-type(4){ transform:rotate(25deg) translate(64px, -26px); }
+.post-collapsed-stack.stack-portrait.stack-has-more.touch-spread .stack-img:nth-of-type(4){ transform:rotate(25deg) translate(64px, -26px); }
+.stack-more-badge{
+  position:absolute; top:2px; inset-inline-end:2px; z-index:20;
+  background:rgba(10,14,28,.85); color:#fff; font-size:11px; font-weight:800;
+  padding:3px 8px; border-radius:12px; border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 2px 8px rgba(0,0,0,.4); pointer-events:none;
+}
+.post-collapsed-text{
+  font-size:13.5px; color:#fff; text-align:center; white-space:nowrap; overflow:hidden;
+  text-overflow:ellipsis; max-width:100%; padding:0 14px;
+}
+
+/* ---- حالت بازشده: عکس‌ها افقی و کامل (طبق ابعاد خودشون) + متن کامل ---- */
+.post-expanded-images{ display:flex; gap:10px; overflow-x:auto; margin:6px 0 16px; scroll-snap-type:x mandatory; padding-bottom:6px; }
+.post-expanded-images::-webkit-scrollbar{ height:5px; }
+.post-expanded-images::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.2); border-radius:4px; }
+.post-expanded-images img{
+  max-height:210px; width:auto; max-width:70%; border-radius:18px; scroll-snap-align:start;
+  cursor:zoom-in; flex-shrink:0; object-fit:contain; background:rgba(0,0,0,.25);
+}
+.post-expanded-text{ font-size:15px; line-height:1.9; white-space:pre-wrap; margin:0 2px 4px; text-align:center; }
+.show-less-btn{ display:block; width:100%; margin-top:14px; }
+.empty-note{ text-align:center; color:var(--white-75); font-size:13px; padding:22px; }
+.post-view-box{ width:100%; max-width:460px; max-height:85vh; overflow-y:auto; padding:20px; border-radius:28px; }
+.post-view-close{ margin-top:14px; }
+
+/* ---- لایت‌باکس تمام‌صفحه‌ی عکس ---- */
+.lightbox-inner{ max-width:96vw; max-height:92vh; display:flex; flex-direction:column; align-items:center; gap:14px; }
+.lightbox-inner img{ max-width:96vw; max-height:82vh; object-fit:contain; border-radius:14px; }
+
+/* ---------- live page ---------- */
+.teams-row{ display:flex; gap:clamp(12px,4vw,20px); margin-bottom:16px; }
+.team-card{ flex:1 1 43%; height:clamp(220px,42vw,285px); border-radius:40px; padding:18px; display:flex; flex-direction:column; justify-content:space-between; }
+.team-card h3{ margin:0; font-size:clamp(15px,4vw,18px); font-weight:700; text-align:center;}
+.team-name-h3{ display:flex; align-items:center; justify-content:center; gap:6px; }
+.team-name-h3.editable{ cursor:pointer; }
+.tn-edit-ic{ font-size:11px; opacity:.65; }
+.team-name-input{ width:100%; text-align:center; font-size:15px; font-weight:700; padding:6px 10px; border-radius:14px; border:1px solid var(--glass-border); background:rgba(255,255,255,.14); color:#fff; font-family:inherit; outline:none; }
+.team-stat-row{ display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--white-75); }
+.team-stat-row .val{ color:#fff; font-weight:700; font-size:16px; }
+.stepper{ display:flex; align-items:center; gap:8px; }
+.stepper button{ width:26px; height:26px; border-radius:50%; border:1px solid var(--glass-border); background:rgba(255,255,255,.12); color:#fff; font-size:15px; cursor:pointer; line-height:1; }
+.card-dot{ display:inline-block; width:10px; height:14px; border-radius:2px; margin-inline-end:4px; }
+.card-dot.y{ background:#f4c542; }
+.card-dot.r{ background:var(--red); }
+
+.match-control{ padding:22px; margin-bottom:16px; }
+.half-tabs{ display:flex; gap:8px; margin-bottom:16px; }
+.half-tab{ flex:1; text-align:center; padding:10px 6px; border-radius:22px; font-size:13px; cursor:pointer; border:1px solid var(--glass-border); background:rgba(255,255,255,.06); color:var(--white-75); transition: all .2s ease; }
+.half-tab.active{ background:rgba(56,225,255,.22); color:#fff; box-shadow:0 0 14px var(--glow-cyan) inset, 0 0 10px var(--glow-cyan); border-color:rgba(255,255,255,.5); }
+.status-line{ text-align:center; font-size:13px; color:var(--white-75); margin-bottom:10px;}
+.penalty-wrap{ display:none; }
+.penalty-wrap.show{ display:block; animation:fadein .25s ease; }
+.penalty-team-label{ font-size:12px; color:var(--white-75); margin-bottom:6px; text-align:center;}
+.penalty-row{ display:flex; justify-content:center; gap:clamp(4px,1.6vw,8px); flex-wrap:wrap; margin-bottom:14px;}
+.pcircle{ width:clamp(24px,7vw,36px); height:clamp(24px,7vw,36px); border-radius:50%; border:4px solid rgba(255,255,255,.7); background:transparent; cursor:pointer; transition: all .22s ease; }
+.pcircle.g{ background:var(--green); border-color:var(--green); box-shadow:0 0 14px rgba(52,214,122,.7); }
+.pcircle.r{ background:var(--red); border-color:var(--red); box-shadow:0 0 14px rgba(255,95,109,.7); }
+.pcircle:not(.admin){ cursor:default; }
+
+.livecard{ padding:0; overflow:hidden; margin-bottom:16px; min-height:clamp(260px,55vw,420px); display:flex; flex-direction:column;}
+.livecard .video-wrap{ position:relative; flex:1; background:#000; border-radius:40px 40px 0 0; min-height:220px; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+.livecard video, .livecard canvas{ width:100%; height:100%; object-fit:cover; display:block; }
+.livecard canvas{ position:absolute; inset:0; object-fit:contain; }
+.live-badge{ position:absolute; top:16px; inset-inline-end:18px; display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; letter-spacing:.5px; color:#fff; text-transform:uppercase; z-index:3;}
+.fullscreen-btn{
+  position:absolute; top:14px; inset-inline-start:14px; z-index:4;
+  width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,.3);
+  background:rgba(0,0,0,.45); color:#fff; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; backdrop-filter: blur(6px); transition: transform .15s cubic-bezier(.34,1.56,.64,1), background .2s ease;
+}
+.fullscreen-btn:hover{ background:rgba(0,0,0,.65); transform:scale(1.08); }
+.fullscreen-btn:active{ transform:scale(.92); }
+.fullscreen-btn svg{ width:17px; height:17px; }
+.video-wrap:fullscreen{ border-radius:0; }
+.video-wrap:fullscreen canvas, .video-wrap:fullscreen video{ object-fit:contain; }
+.video-wrap:-webkit-full-screen canvas{ object-fit:contain; }
+.live-badge .reddot{ width:10px; height:10px; border-radius:50%; background:var(--red); box-shadow:0 0 10px var(--red); animation:pulse 1.4s infinite; }
+@keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+.placeholder-txt{ color:var(--white-75); font-size:14px; text-align:center; padding:20px; }
+.controls-inline{ position:absolute; bottom:14px; left:0; right:0; display:flex; justify-content:center; gap:10px; z-index:3; }
+.controls-below{ display:flex; justify-content:center; gap:10px; padding:16px; flex-wrap:wrap; }
+.livebtn{ display:flex; align-items:center; justify-content:center; gap:7px; padding:10px 18px; border-radius:22px; border:1px solid var(--glass-border); background:rgba(255,255,255,.14); color:#fff; font-size:12.5px; font-weight:600; cursor:pointer; backdrop-filter: blur(10px); transition: transform .15s cubic-bezier(.34,1.56,.64,1), background .2s ease, box-shadow .2s ease; animation: liveBtnPop .32s cubic-bezier(.34,1.56,.64,1) backwards; }
+.livebtn.icon-only{ padding:0; width:44px; height:44px; border-radius:50%; }
+.livebtn.icon-only svg{ width:19px; height:19px; }
+.livebtn svg{ width:17px; height:17px; flex-shrink:0; }
+.livebtn:hover{ transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,.3); }
+.livebtn:active{ transform:scale(.94); }
+@keyframes liveBtnPop{ from{ opacity:0; transform:scale(.6); } }
+.livebtn.start{ background:rgba(52,214,122,.28); border-color:rgba(52,214,122,.6);}
+.livebtn.end{ background:rgba(255,95,109,.28); border-color:rgba(255,95,109,.6);}
+.livebtn.pause{ background:rgba(244,197,66,.28); border-color:rgba(244,197,66,.6); }
+.livebtn.resume{ background:rgba(56,225,255,.28); border-color:rgba(56,225,255,.6); }
+.livebtn.off{ background:rgba(255,255,255,.06); color:var(--white-75); }
+
+.hist-title{ font-size:16px; font-weight:700; margin:22px 4px 12px; }
+.hist-list{ display:flex; flex-direction:column; gap:12px; }
+.hist-card{ display:flex; gap:14px; padding:12px; align-items:center; }
+.hist-thumb{ width:78px; height:58px; border-radius:16px; background:rgba(255,255,255,.08); flex-shrink:0; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--white-75); overflow:hidden; cursor:pointer;}
+.hist-info{ flex:1; font-size:12.5px; color:var(--white-75); line-height:1.7; }
+.hist-info b{ color:#fff; font-size:14px; }
+.hist-actions{ display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+.playbtn{ width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.15); border:1px solid var(--glass-border); color:#fff; cursor:pointer; flex-shrink:0; font-size:14px; display:flex; align-items:center; justify-content:center; transition:box-shadow .15s ease, background .15s ease; }
+.playbtn:hover{ background:rgba(56,225,255,.25); box-shadow:0 0 10px var(--glow-cyan); }
+.playbtn.danger{ background:rgba(255,80,90,.18); border-color:rgba(255,120,120,.4); }
+.playbtn.danger:hover{ background:rgba(255,80,90,.32); box-shadow:0 0 10px rgba(255,90,100,.5); }
+.video-modal-box{ width:100%; max-width:460px; padding:16px; border-radius:28px; }
+.video-modal-box video{ max-height:65vh; object-fit:contain; width:100%; border-radius:18px; display:block; background:#000; }
+.video-modal-close{ margin-top:14px; }
+
+.set-item{ padding:18px 20px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; }
+.set-item .lbl{ font-size:14.5px; font-weight:600; }
+.set-item .sub{ font-size:12px; color:var(--white-75); }
+.set-panel{ padding:20px; margin-bottom:14px; }
+.role-badge{ display:inline-block; padding:4px 12px; border-radius:14px; font-size:11px; background:rgba(56,225,255,.2); border:1px solid rgba(255,255,255,.3); }
+.lang-options{ display:flex; gap:10px; margin-top:10px; }
+.lang-opt{ flex:1; text-align:center; padding:12px; border-radius:20px; border:1px solid var(--glass-border); background:rgba(255,255,255,.06); cursor:pointer; font-weight:700; font-size:13px; color:var(--white-75); }
+.lang-opt.active{ background:rgba(56,225,255,.22); color:#fff; border-color:rgba(255,255,255,.5); }
+
+/* horizontal day/night switch: sun+sky on the left when light, moon+stars on the right when dark */
+.theme-switch{ display:flex; justify-content:center; margin-top:12px; }
+.theme-switch-track{
+  position:relative; width:112px; height:56px; border-radius:32px; cursor:pointer; overflow:hidden;
+  border:1px solid rgba(255,255,255,.25);
+  background: linear-gradient(100deg, #14151c 0%, #23242e 55%, #2f303c 100%);
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.2);
+  transition: background .4s ease;
+}
+.theme-switch-track.light{
+  background: linear-gradient(100deg, #3f8fca 0%, #7fb8e0 45%, #d9edf7 100%);
+}
+.theme-switch-knob{
+  position:absolute; top:5px; left:calc(100% - 51px); width:46px; height:46px; border-radius:50%;
+  background: radial-gradient(circle at 35% 30%, #e9e9ee, #b3b4bd 75%);
+  box-shadow:0 3px 10px rgba(0,0,0,.4);
+  transition: left .35s cubic-bezier(.4,0,.2,1), background .35s ease;
+}
+.theme-switch-track.light .theme-switch-knob{
+  left:5px;
+  background: radial-gradient(circle at 35% 30%, #ffe066, #f4c542 75%);
+}
+.ts-crater{ position:absolute; border-radius:50%; background:rgba(110,112,128,.55); opacity:1; transition:opacity .25s ease; }
+.ts-crater.c1{ width:11px; height:11px; top:8px; left:10px; }
+.ts-crater.c2{ width:7px; height:7px; top:22px; left:26px; }
+.ts-crater.c3{ width:8px; height:8px; top:28px; left:11px; }
+.theme-switch-track.light .ts-crater{ opacity:0; }
+.ts-clouds{ position:absolute; right:6px; bottom:6px; width:60px; height:28px; opacity:0; transition:opacity .3s ease; pointer-events:none; }
+.ts-clouds span{ position:absolute; background:rgba(255,255,255,.9); border-radius:50%; }
+.ts-clouds span:nth-child(1){ width:22px; height:22px; right:30px; bottom:0; }
+.ts-clouds span:nth-child(2){ width:16px; height:16px; right:16px; bottom:3px; }
+.ts-clouds span:nth-child(3){ width:28px; height:15px; right:0; bottom:0; border-radius:10px; }
+.theme-switch-track.light .ts-clouds{ opacity:1; }
+.ts-stars{ position:absolute; left:10px; top:9px; width:34px; height:38px; opacity:1; transition:opacity .25s ease; pointer-events:none; }
+.ts-stars span{ position:absolute; width:3px; height:3px; background:#fff; border-radius:50%; box-shadow:0 0 4px rgba(255,255,255,.85); }
+.ts-stars span:nth-child(1){ top:2px; left:4px; }
+.ts-stars span:nth-child(2){ top:15px; left:17px; }
+.ts-stars span:nth-child(3){ top:26px; left:2px; }
+.ts-stars span:nth-child(4){ top:9px; left:26px; }
+.theme-switch-track.light .ts-stars{ opacity:0; }
+.theme-switch-mini{
+  position:relative; width:44px; height:24px; border-radius:14px; cursor:pointer; overflow:hidden; flex-shrink:0;
+  border:1px solid rgba(255,255,255,.25);
+  background: linear-gradient(100deg, #14151c 0%, #23242e 55%, #2f303c 100%);
+  box-shadow: inset 0 1px 4px rgba(0,0,0,.4);
+  transition: background .35s ease;
+}
+.theme-switch-mini.light{
+  background: linear-gradient(100deg, #3f8fca 0%, #7fb8e0 45%, #d9edf7 100%);
+}
+.tsm-knob{
+  position:absolute; top:2px; left:calc(100% - 22px); width:20px; height:20px; border-radius:50%;
+  background: radial-gradient(circle at 35% 30%, #e9e9ee, #b3b4bd 75%);
+  box-shadow:0 2px 5px rgba(0,0,0,.4);
+  transition: left .3s cubic-bezier(.4,0,.2,1), background .3s ease;
+}
+.theme-switch-mini.light .tsm-knob{
+  left:2px;
+  background: radial-gradient(circle at 35% 30%, #ffe066, #f4c542 75%);
+}
+.tsm-crater{ position:absolute; border-radius:50%; background:rgba(110,112,128,.55); opacity:1; transition:opacity .2s ease; }
+.tsm-crater.c1{ width:5px; height:5px; top:3px; left:4px; }
+.tsm-crater.c2{ width:3px; height:3px; top:10px; left:11px; }
+.theme-switch-mini.light .tsm-crater{ opacity:0; }
+.tsm-stars{ position:absolute; left:5px; top:4px; width:15px; height:16px; opacity:1; transition:opacity .2s ease; pointer-events:none; }
+.tsm-stars span{ position:absolute; width:1.5px; height:1.5px; background:#fff; border-radius:50%; box-shadow:0 0 2px rgba(255,255,255,.85); }
+.tsm-stars span:nth-child(1){ top:1px; left:2px; }
+.tsm-stars span:nth-child(2){ top:7px; left:8px; }
+.tsm-stars span:nth-child(3){ top:11px; left:1px; }
+.theme-switch-mini.light .tsm-stars{ opacity:0; }
+.tsm-clouds{ position:absolute; right:3px; bottom:3px; width:26px; height:12px; opacity:0; transition:opacity .25s ease; pointer-events:none; }
+.tsm-clouds span{ position:absolute; background:rgba(255,255,255,.9); border-radius:50%; }
+.tsm-clouds span:nth-child(1){ width:9px; height:9px; right:13px; bottom:0; }
+.tsm-clouds span:nth-child(2){ width:7px; height:7px; right:7px; bottom:1px; }
+.tsm-clouds span:nth-child(3){ width:12px; height:6px; right:0; bottom:0; border-radius:4px; }
+.theme-switch-mini.light .tsm-clouds{ opacity:1; }
+
+.profile-hero{ padding:34px 22px; text-align:center; margin-bottom:16px; }
+.avatar-circle{ width:78px; height:78px; border-radius:50%; margin:0 auto 14px; background:linear-gradient(140deg, rgba(255,255,255,.35), rgba(255,255,255,.05)); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; border:1px solid var(--glass-border); overflow:hidden; }
+.avatar-circle img{ width:100%; height:100%; object-fit:cover; }
+.avatar-picker{ display:flex; flex-direction:column; align-items:center; gap:14px; }
+.modal-overlay{ position:fixed; inset:0; background:rgba(4,10,25,0.6); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:300; padding:20px; }
+.modal-overlay.hidden{ display:none; }
+.modal-box{ width:100%; max-width:360px; padding:24px; border-radius:32px; animation: fadein .2s ease; }
+.avatar-preview{ width:96px; height:96px; border-radius:50%; overflow:hidden; background:linear-gradient(140deg, rgba(255,255,255,.35), rgba(255,255,255,.05)); border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:700; flex-shrink:0; }
+.avatar-preview img{ width:100%; height:100%; object-fit:cover; }
+.avatar-picker-btns{ display:flex; flex-direction:column; gap:10px; width:100%; }
+.profile-menu-chevron{ opacity:.6; font-size:16px; }
+.edit-profile-inline{ padding:16px 4px 4px; border-top:1px solid var(--glass-border); margin:0 0 14px; animation: fadeSlideIn .25s ease; }
+@keyframes fadeSlideIn{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:translateY(0); } }
+.auth-btns{ display:flex; gap:12px; margin-top:18px; }
+.auth-btn{ flex:1; padding:13px; border-radius:26px; border:1px solid var(--glass-border); background:rgba(255,255,255,.12); color:#fff; font-weight:700; font-size:14px; cursor:pointer; transition: box-shadow .18s ease, border-color .18s ease, transform .12s ease, background .18s ease; }
+.auth-btn.primary{ background:linear-gradient(120deg, rgba(56,225,255,.35), rgba(56,225,255,.1)); }
+.auth-btn:hover, .auth-btn:focus-visible{ border-color:rgba(255,255,255,.6); box-shadow:0 0 0 3px rgba(56,225,255,.18), 0 0 16px var(--glow-cyan); outline:none; }
+.auth-btn:active{ transform:scale(.97); background:rgba(56,225,255,.3); box-shadow:0 0 0 3px rgba(56,225,255,.3), 0 0 20px var(--glow-cyan); }
+.auth-btn.selected{ border-color:rgba(255,255,255,.7); background:rgba(56,225,255,.28); box-shadow:0 0 0 3px rgba(56,225,255,.22), 0 0 16px var(--glow-cyan); }
+.otp-method-tabs{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:6px; }
+.otp-method-list{ display:flex; flex-direction:column; }
+.otp-phone-row{ display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; font-weight:700; font-size:15px; }
+.chip-btn.selected-chip{ background:rgba(56,225,255,.32); border-color:rgba(255,255,255,.6); box-shadow:0 0 10px var(--glow-cyan); }
+.user-row{ display:flex; align-items:center; gap:12px; padding:12px; }
+.user-row-avatar{ width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.12); flex-shrink:0; overflow:hidden; display:flex; align-items:center; justify-content:center; font-weight:700; }
+.user-row-avatar img{ width:100%; height:100%; object-fit:cover; }
+.online-dot{ width:9px; height:9px; border-radius:50%; display:inline-block; margin-inline-end:5px; background:#666; }
+.online-dot.online{ background:#34d67a; box-shadow:0 0 6px #34d67a; }
+.user-row-actions-btn{ width:30px; height:30px; border-radius:50%; border:1px solid var(--glass-border); background:rgba(255,255,255,.08); color:#fff; cursor:pointer; flex-shrink:0; font-weight:700; }
+.user-row-actions{ display:flex; gap:6px; flex-wrap:wrap; padding:0 12px 12px 12px; }
+.auth-form{ max-height:0; overflow:hidden; transition: max-height .35s ease, opacity .3s ease; opacity:0; text-align:start; }
+.auth-form.open{ max-height:1200px; opacity:1; margin-top:16px; }
+.field{ margin-bottom:12px; }
+.field label{ display:block; font-size:12px; color:var(--white-75); margin-bottom:6px; }
+.field input{ width:100%; padding:13px 16px; border-radius:20px; border:1px solid var(--glass-border); background:rgba(255,255,255,.08); color:#fff; font-family:inherit; font-size:14px; outline:none; }
+.field input:focus{ border-color:rgba(56,225,255,.7); box-shadow:0 0 0 3px rgba(56,225,255,.15); }
+.form-submit{ width:100%; padding:13px; border-radius:22px; border:none; margin-top:6px; background:linear-gradient(120deg,#38e1ff,#2b8fff); color:#04203a; font-weight:800; font-size:14px; cursor:pointer; transition: box-shadow .18s ease, transform .12s ease, filter .18s ease; }
+.form-submit:hover, .form-submit:focus-visible{ box-shadow:0 0 0 3px rgba(56,225,255,.25), 0 0 20px var(--glow-cyan); filter:brightness(1.06); outline:none; }
+.form-submit:active{ transform:scale(.97); box-shadow:0 0 0 3px rgba(56,225,255,.4), 0 0 24px var(--glow-cyan); }
+.pass-wrap{ position:relative; }
+.pass-wrap input{ padding-inline-end:44px; }
+.pass-eye{ position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); width:32px; height:32px; border:none; background:transparent; color:var(--white-75); cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; border-radius:50%; }
+.pass-eye:hover{ color:#fff; background:rgba(255,255,255,.08); }
+.pass-strength{ height:5px; border-radius:3px; background:rgba(255,255,255,.14); margin-top:9px; overflow:hidden; }
+.pass-strength-bar{ height:100%; width:0%; border-radius:3px; transition:width .25s ease, background .25s ease; }
+.pass-strength-label{ font-size:11px; margin-top:5px; color:var(--white-75); min-height:14px; }
+.pass-rules-hint{ font-size:11px; color:var(--white-75); margin-top:6px; line-height:1.7; }
+.form-err{ color:#ffb3ba; font-size:12.5px; margin-top:4px; min-height:16px; }
+.otp-row{ display:flex; gap:8px; justify-content:center; margin:14px 0; direction:ltr; transition:opacity .25s ease; }
+.otp-row input{ width:44px; height:52px; text-align:center; font-size:20px; border-radius:14px; border:1px solid var(--glass-border); background:rgba(255,255,255,.08); color:#fff; transition:border-color .2s ease, box-shadow .2s ease; }
+.otp-row input.filled{ border-color:rgba(56,225,255,.7); box-shadow:0 0 10px rgba(56,225,255,.35); }
+
+/* انیمیشن دایره‌ای تایید کد (مثل ویدیویی که فرستادی، با رنگ‌بندی سایت) */
+.otp-verify-stage{ display:flex; flex-direction:column; align-items:center; padding:6px 0 4px; }
+.otp-ring-wrap{ position:relative; width:200px; height:200px; margin:8px auto 6px; }
+.otp-ring{
+  position:absolute; inset:0; border-radius:50%;
+  border:2px dashed rgba(56,225,255,.55);
+  animation: otpSpin 1.4s linear infinite;
+}
+.otp-ring.success{ border-color:#34d67a; border-style:solid; box-shadow:0 0 26px rgba(52,214,122,.5); animation:none; }
+.otp-ring.fail{ border-color:#ff5f6d; border-style:solid; box-shadow:0 0 26px rgba(255,95,109,.5); animation:none; }
+@keyframes otpSpin{ to{ transform:rotate(360deg); } }
+/* خود کادرها (نه فقط خط‌چین) دور دایره می‌چرخند: یک لایه‌ی بیرونی
+   (otp-orbit-wrap) مدار رو می‌چرخونه، و لایه‌ی داخلی (otp-chip) برعکسش
+   می‌چرخه تا رقم همیشه رو به بالا و خوانا بمونه. */
+.otp-orbit-wrap{
+  position:absolute; top:50%; left:50%; width:38px; height:46px; margin:-23px 0 0 -19px;
+  animation: otpOrbit 1.4s linear infinite;
+}
+@keyframes otpOrbit{
+  from{ transform: rotate(0deg) translateY(-76px) rotate(0deg); }
+  to{ transform: rotate(360deg) translateY(-76px) rotate(-360deg); }
+}
+.otp-chip{
+  width:100%; height:100%;
+  border-radius:12px; background:rgba(255,255,255,.08); border:1px solid rgba(56,225,255,.6);
+  color:#fff; font-weight:800; font-size:17px; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 12px rgba(56,225,255,.4);
+  animation: otpChipIn .45s cubic-bezier(.2,.8,.3,1.2) backwards;
+}
+.otp-chip.success{ border-color:#34d67a; box-shadow:0 0 12px rgba(52,214,122,.55); }
+.otp-chip.fail{ border-color:#ff5f6d; box-shadow:0 0 12px rgba(255,95,109,.55); }
+.otp-merged{
+  position:absolute; top:50%; left:50%; width:38px; height:46px; margin:-23px 0 0 -19px;
+  font-size:22px; font-weight:900; line-height:1;
+  transform:scale(0) !important; transition:transform .35s cubic-bezier(.34,1.56,.64,1); animation:none !important;
+}
+.otp-merged.show{ transform:scale(1) !important; }
+.otp-merged.success{ color:#34d67a; border-color:#34d67a; box-shadow:0 0 14px rgba(52,214,122,.55); }
+.otp-merged.fail{ color:#ff5f6d; border-color:#ff5f6d; box-shadow:0 0 14px rgba(255,95,109,.55); }
+@keyframes otpChipIn{ from{ transform:scale(.3); opacity:0; } }
+.otp-particle{ position:absolute; width:6px; height:6px; border-radius:50%; top:50%; left:50%; pointer-events:none; animation: otpBurst .9s ease-out forwards; }
+@keyframes otpBurst{ from{ transform:translate(-50%,-50%) scale(1); opacity:1; } to{ transform:translate(var(--dx), var(--dy)) scale(0); opacity:0; } }
+.otp-verify-title{ font-weight:800; font-size:17px; text-align:center; margin-bottom:4px; }
+.otp-verify-sub{ font-size:12.5px; color:var(--white-75); text-align:center; margin-bottom:6px; }
+.session-card{ display:flex; justify-content:space-between; align-items:center; padding:14px 18px; margin-bottom:10px; }
+.badge-you{ font-size:10px; background:rgba(52,214,122,.25); border:1px solid rgba(52,214,122,.5); padding:2px 8px; border-radius:10px; }
+
+.bottomnav-wrap{ position:fixed; left:0; right:0; bottom:0; z-index:50; display:flex; justify-content:center; padding-bottom: calc(var(--safe-bottom) + 18px); pointer-events:none; }
+.bottomnav{ width:min(92%, 720px); height:clamp(78px,18vw,96px); border-radius:50px; display:flex; align-items:center; justify-content:space-around; padding:0 10px; pointer-events:auto; }
+.navitem{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:10px 4px; border-radius:40px; cursor:pointer; color:var(--white-75); transition: all .25s ease; position:relative; }
+.navitem.active{ background:rgba(56,225,255,.22); color:#fff; box-shadow:0 0 16px var(--glow-cyan) inset; }
+.navitem svg{ width:22px; height:22px; }
+.navitem span{ font-size:10.5px; font-weight:600; }
+
+#toastWrap{ position:fixed; top:calc(var(--safe-top) + 14px); left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:200; pointer-events:none; }
+.toast{ padding:12px 20px; border-radius:22px; font-size:13px; max-width:88%; animation: toastin .3s ease, toastout .3s ease 2.7s forwards; }
+@keyframes toastin{ from{opacity:0; transform:translateY(-12px);} to{opacity:1; transform:translateY(0);} }
+@keyframes toastout{ to{opacity:0; transform:translateY(-8px);} }
+
+.btn{ cursor:pointer; }
+.section-title{ font-size:16px; font-weight:700; margin:4px 4px 14px; }
+.hidden{ display:none !important; }
+</style>
+</head>
+<body class="lang-fa">
+<div id="toastWrap"></div>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand">⚽ Matchday Live</div>
+    <div class="topbar-right">
+      <div class="theme-switch-mini" id="themeToggleTop" onclick="toggleTheme()">
+        <div class="tsm-stars"><span></span><span></span><span></span></div>
+        <div class="tsm-clouds"><span></span><span></span><span></span></div>
+        <div class="tsm-knob">
+          <span class="tsm-crater c1"></span>
+          <span class="tsm-crater c2"></span>
+        </div>
+      </div>
+      <div class="langtoggle glass" id="langToggle">
+        <span id="optFa" onclick="setLang('fa')">FA</span><span id="optEn" onclick="setLang('en')">EN</span>
+      </div>
+      <div class="conn glass" id="connStatus"><span class="dot"></span><span id="connTxt"></span></div>
+    </div>
+  </div>
+
+  <!-- NEWS PAGE -->
+  <section class="page" id="page-news">
+    <div class="new-post-btn post-card glass hidden" id="newPostBtn" onclick="toggleCompose()">
+      <span class="plus-ic">+</span><span id="newPostBtnTxt"></span>
+    </div>
+    <div class="compose-panel glass hidden" id="composePanel"></div>
+    <div id="newsFeed"></div>
+    <input type="file" id="newsFileInput" accept="image/*" class="hidden">
+  </section>
+
+  <input type="file" id="avatarFileGallery" accept="image/*" class="hidden">
+  <input type="file" id="avatarFileCamera" accept="image/*" capture="user" class="hidden">
+  <div class="modal-overlay hidden" id="avatarChooserOverlay"></div>
+  <div class="modal-overlay hidden" id="videoModalOverlay"></div>
+  <div class="modal-overlay hidden" id="postViewOverlay"></div>
+  <div class="modal-overlay hidden" id="ownerPanelOverlay"></div>
+  <div class="modal-overlay hidden" id="imageLightboxOverlay"></div>
+
+  <!-- LIVE PAGE -->
+  <section class="page" id="page-live">
+    <div class="teams-row">
+      <div class="team-card glass" id="teamCardA"></div>
+      <div class="team-card glass" id="teamCardB"></div>
+    </div>
+
+    <div class="match-control glass">
+      <div class="half-tabs" id="halfTabs">
+        <div class="half-tab" data-half="1" onclick="setHalf(1)"></div>
+        <div class="half-tab" data-half="2" onclick="setHalf(2)"></div>
+        <div class="half-tab" data-half="p" onclick="setHalf('p')"></div>
+      </div>
+      <div class="status-line" id="matchStatusLine"></div>
+      <div class="penalty-wrap" id="penaltyWrap">
+        <div class="penalty-team-label" id="penALabel"></div>
+        <div class="penalty-row" id="penRowA"></div>
+        <div class="penalty-team-label" id="penBLabel"></div>
+        <div class="penalty-row" id="penRowB"></div>
+      </div>
+    </div>
+
+    <div class="livecard glass">
+      <div class="video-wrap" id="videoWrap">
+        <div class="live-badge"><span class="reddot"></span><span id="liveBadgeTxt">LIVE STREAM</span></div>
+        <button class="fullscreen-btn hidden" id="fullscreenBtn" onclick="toggleLiveFullscreen()"></button>
+        <video id="liveVideo" autoplay muted playsinline style="display:none"></video>
+        <canvas id="liveCanvas" style="display:none"></canvas>
+        <div class="placeholder-txt" id="videoPlaceholder"></div>
+        <div class="controls-inline" id="controlsInline"></div>
+      </div>
+      <div class="controls-below" id="controlsBelow"></div>
+    </div>
+
+    <div class="hist-title" id="histTitle"></div>
+    <div class="hist-list" id="histList"></div>
+  </section>
+
+  <!-- PROFILE PAGE -->
+  <section class="page" id="page-profile">
+    <div class="profile-hero glass" id="profileHero"></div>
+    <div class="set-panel glass" id="themePanel">
+      <div class="lbl" id="themePanelTitle" style="font-weight:600; font-size:14.5px; text-align:center; margin-bottom:4px;"></div>
+      <div class="theme-switch">
+        <div class="theme-switch-track" id="themeSwitchTrack" onclick="toggleTheme()">
+          <div class="ts-stars"><span></span><span></span><span></span><span></span></div>
+          <div class="ts-clouds"><span></span><span></span><span></span></div>
+          <div class="theme-switch-knob" id="themeSwitchKnob">
+            <span class="ts-crater c1"></span>
+            <span class="ts-crater c2"></span>
+            <span class="ts-crater c3"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="set-panel glass hidden" id="profileMenuPanel"></div>
+    <div class="set-panel glass hidden" id="devicesPanel">
+      <div class="lbl" id="devicesTitle" style="margin-bottom:10px;"></div>
+      <div id="devicesList"></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="bottomnav-wrap">
+  <div class="bottomnav glass">
+    <div class="navitem" data-page="news" onclick="goPage('news')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span id="navLabelNews"></span>
+    </div>
+    <div class="navitem" data-page="live" onclick="goPage('live')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="15" height="14" rx="3"/><path d="M22 8l-5 4 5 4V8z"/></svg>
+      <span id="navLabelLive"></span>
+    </div>
+    <div class="navitem" data-page="profile" onclick="goPage('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="navLabelProfile"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ i18n ============ */
+const TR = {
+  fa: {
+    liveLockedBy:'کنترل لایو در دست', toastLiveTaken:'شروع لایو ممکن نشد؛ شاید مدیر دیگری لایو دارد.',
+    forgotLink:'رمز عبور را فراموش کرده‌ام', forgotTitle:'بازیابی رمز عبور', resetSentTo:'شماره‌ی حساب:',
+    resetVerify:'تایید کد', resetVerified:'هویت شما تایید شد', resetEnter:'تایید و ورود به حساب', resetChange:'تغییر رمز عبور',
+    newPass:'رمز عبور جدید', repeatPass:'تکرار رمز عبور جدید', passMismatch:'دو رمز یکسان نیستند.',
+    savePass:'ثبت رمز جدید', passChanged:'رمز عبور تغییر کرد', resetRequest:'فراموشی رمز عبور',
+    online:'آنلاین', connLost:'ارتباط قطع شد',
+    navNews:'اخبار', navLive:'زنده', navSettings:'تنظیمات', navProfile:'پروفایل',
+    delete:'حذف',
+    goals:'گل', yellow:'کارت زرد', red:'کارت قرمز',
+    half1:'نیمه اول', half2:'نیمه دوم', halfP:'پنالتی',
+    half1Playing:'نیمه اول در جریان است', half2Playing:'نیمه دوم در جریان است', penaltyModeTxt:'حالت ضربات پنالتی',
+    liveActive:'پخش زنده فعال', matchEnded:'مسابقه پایان یافته',
+    liveStreamLabel:'پخش زنده', liveLabel:'زنده',
+    start:'شروع', end:'پایان', pauseLive:'توقف', resumeLive:'ادامه',
+    flipCameraBtn:'برگردان دوربین', pausedLabel:'متوقف‌شده',
+    fullscreenBtn:'تمام‌صفحه', toastFullscreenFailed:'باز کردن تمام‌صفحه ممکن نشد.',
+    preSelectFront:'دوربین: جلو', preSelectBack:'دوربین: عقب',
+    preSelectLandscape:'جهت: افقی', preSelectPortrait:'جهت: عمودی',
+    qualityBtn:'کیفیت',
+    chooseOrientationTitle:'لایو افقی باشد یا عمودی؟', orientationLandscape:'افقی', orientationPortrait:'عمودی',
+    chooseQualityTitle:'ویدیو با چه کیفیتی ذخیره شود؟', qualityLow:'کیفیت پایین (حجم کم)', qualityMedium:'کیفیت متوسط', qualityHigh:'کیفیت بالا (حجم زیاد)',
+    livePausedNote:'لایو موقتاً متوقف شده است.',
+    toastLivePaused:'لایو متوقف شد', toastLiveResumed:'لایو ادامه یافت',
+    toastCameraFlipped:'دوربین عوض شد', toastCameraSwitchFailed:'تعویض دوربین ناموفق بود',
+    cameraOffBtn:'خاموش کردن دوربین', cameraOnBtn:'روشن کردن دوربین',
+    muteMicBtn:'قطع میکروفون', unmuteMicBtn:'روشن کردن میکروفون',
+    liveRunningNote:'پخش زنده در حال اجراست', viewerNote:'(نمایش تصویر فقط روی دستگاه مدیر — نیاز به سرور پخش واقعی)',
+    camStatusOn:'دوربین: روشن', camStatusOff:'دوربین: خاموش',
+    micStatusOn:'میکروفون: روشن', micStatusOff:'میکروفون: قطع',
+    notStartedYet:'پخش زنده هنوز شروع نشده است', endedNote:'پخش زنده پایان یافته است',
+    history:'📼 تاریخچه', noHistory:'هنوز پخش زنده‌ای ثبت نشده است', durationLbl:'مدت',
+    settingsTitle:'تنظیمات',
+    notLoggedIn:'وارد نشده‌اید', notLoggedInSub:'برای مشاهده‌ی کامل امکانات، از تب پروفایل وارد شوید',
+    loggedInSub:'وارد شده‌اید • نقش:', admin:'مدیر', user:'کاربر',
+    languageTitle:'زبان',
+    continueAsAdmin:'ادامه به‌عنوان مدیر', continueAsAdminSub:'برای فعال‌سازی کنترل‌های مدیریتی، رمز عبور مدیر را وارد کنید',
+    passwordPlaceholder:'رمز عبور را وارد کنید', continueBtn:'ادامه', wrongPassword:'رمز عبور صحیح نیست',
+    adminModeOn:'✅ حالت مدیریت فعال است', exitAdmin:'خروج از حالت مدیر',
+    aboutTitle:'درباره', aboutText:'همگام‌سازی داده‌ها با حافظه‌ی ابری Artifact انجام می‌شود. برای تایید شماره تلفن، این نسخه کد را از طریق ربات تلگرام سایت ارسال می‌کند.',
+    welcome:'به Matchday Live خوش آمدید',
+    signIn:'ورود', signUp:'ثبت‌نام',
+    phoneNumber:'شماره تلفن', password:'رمز عبور',
+    firstName:'نام', lastName:'نام خانوادگی', username:'نام کاربری',
+    continueW:'ادامه', signInBtn:'ورود',
+    notRegistered:'این شماره تلفن تاکنون ثبت‌نام نکرده است.',
+    wrongPass:'رمز عبور وارد شده صحیح نیست.',
+    fillAll:'همه‌ی فیلدها الزامی هستند.',
+    networkError:'ارتباط با سرور برقرار نشد. اتصال اینترنت/سرور را بررسی کنید و دوباره تلاش کنید.',
+    usernameInvalid:'نام کاربری باید فقط انگلیسی (حروف/عدد/آندرلاین) باشد.',
+    phoneInvalid:'شماره تلفن معتبر نیست.',
+    usernameTaken:'این نام کاربری قبلاً استفاده شده است.',
+    phoneTaken:'این شماره تلفن قبلاً ثبت‌نام کرده است.',
+    otpTitle:'کد ۶ رقمی ارسال‌شده را وارد کنید',
+    otpDemoNote:'کد ۶ رقمی از طریق ربات تلگرام برای شما ارسال می‌شود. اگر پیامی دریافت نکردید، ابتدا ربات را در تلگرام استارت کرده و شماره‌ی خود را با آن به اشتراک بگذارید.',
+    verifyAndCreate:'تایید و ساخت حساب',
+    otpIncomplete:'کد ۶ رقمی را کامل وارد کنید.',
+    otpWrong:'کد وارد شده صحیح نیست.',
+    logout:'خروج از حساب',
+    activeDevices:'دستگاه‌های فعال', thisDevice:'این دستگاه',
+    deviceNote:'اطلاعات IP و دستگاه فقط برای امنیت همین نشست نگهداری می‌شود و برای کاربران دیگر نمایش داده نمی‌شود.',
+    toastHalfChanged:'حالت مسابقه تغییر کرد',
+    toastLiveStarted:'پخش زنده شروع شد', toastCameraDenied:'دسترسی به دوربین/میکروفون ممکن نشد',
+    toastPush:'استریم در حال ارسال است',
+    toastCameraOn:'دوربین روشن شد', toastCameraOff:'دوربین خاموش شد',
+    toastMicOn:'میکروفون روشن شد', toastMicOff:'میکروفون قطع شد (Muted)',
+    toastLiveEnded:'پخش زنده پایان یافت و به تاریخچه اضافه شد',
+    toastRecordingReady:'ضبط لایو آماده دانلود روی همین دستگاه است',
+    toastVideoOnlyLocal:'ویدیوی کامل فقط روی دستگاهی که آن را ضبط کرده در دسترس است',
+    toastAdminOn:'حالت مدیریت فعال شد', toastAdminOff:'از حالت مدیر خارج شدید',
+    toastWelcomeUser:(n)=>'خوش آمدید '+n,
+    toastSignupSuccess:'ثبت‌نام با موفقیت انجام شد', toastLogout:'از حساب خارج شدید',
+    otpCodeToast:(c)=>'کد تایید ارسال شد.',
+    noImage:'بدون تصویر', phonePlaceholder:'09xxxxxxxxx', usernamePlaceholder:'english_only_123',
+    newPost:'پست جدید', composeTitle:'انتشار مقاله خبری', composeTextPlaceholder:'متن مقاله را بنویسید...',
+    addImage:'افزودن عکس', cancelBtn:'انصراف', publishBtn:'انتشار',
+    noNewsYet:'هنوز خبری منتشر نشده است', composeEmptyErr:'حداقل یک عکس یا متن وارد کنید',
+    watchBtn:'تماشا', downloadBtn:'دانلود', editBtn:'ویرایش', showLessBtn:'نمایش کمتر',
+    watchVideoTitle:'پخش ویدیو', closeBtn:'بستن',
+    confirmDeleteVideo:'این ویدیو برای همیشه حذف شود؟', confirmDeletePost:'این خبر برای همیشه حذف شود؟',
+    toastVideoDeleted:'ویدیو حذف شد', toastPostUpdated:'خبر ویرایش شد',
+    editPostTitle:'ویرایش خبر', saveEditsBtn:'ذخیره‌ی تغییرات',
+    owner:'مالک', ownerPasswordKey:'کلید رمزهای عبور',
+    ownerPanelTitle:'کاربران متصل به ربات تلگرام',
+    signupAsAdmin:'ثبت‌نام به‌عنوان مدیر', signupAsMember:'ثبت‌نام به‌عنوان عضو',
+    adminCodeLabel:'کد مدیر', adminCodeRequired:'کد مدیر را وارد کنید.',
+    deliveryTelegram:'تلگرام', deliveryBale:'بله', deliveryRubika:'روبیکا', deliveryOwner:'مالک',
+    otpOwnerNote:'کد را از مالک بگیرید و همین‌جا وارد کنید.',
+    verifyingTitle:'در حال تایید...', verifyingSub:'در حال بررسی امنیتی کد',
+    verifiedTitle:'با موفقیت تایید شد', verifiedSub:'شماره‌ی شما تایید شد.',
+    otpBaleNote:'کد ۶ رقمی از طریق ربات بله برای شما ارسال می‌شود. اگر پیامی نگرفتید، ابتدا ربات را در بله استارت کرده و شماره‌ی خود را با آن به اشتراک بگذارید.',
+    otpRubikaNote:'کد ۶ رقمی از طریق ربات روبیکا برای شما ارسال می‌شود. اگر پیامی نگرفتید، ابتدا ربات را در روبیکا استارت کرده و شماره‌ی خود را برایش تایپ کنید.',
+    otpComingSoon:'این روش هنوز راه‌اندازی نشده است؛ فعلاً از «تلگرام» یا «مالک» استفاده کنید.',
+    otpChooseTitle:'روش دریافت کد را انتخاب کنید', wrongNumberBtn:'شماره اشتباه است',
+    changeMethodBtn:'تغییر روش دریافت کد', resendCountdown:'ارسال دوباره تا', resendBtn:'ارسال دوباره‌ی کد',
+    startBotHint:'برای دریافت کد، ابتدا باید ربات را استارت کنید:', openBotBtn:'باز کردن ربات',
+    sendingCode:'در حال ارسال کد...',
+    adminPasswordsMenu:'پسورد مدیران', adminCodesTitle:'کدهای یک‌بارمصرف مدیر',
+    createAdminCodeBtn:'ثبت کد', noAdminCodes:'هنوز کدی ساخته نشده است.',
+    customCodeLabel:'کد دلخواه', customCodePlaceholder:'مثلاً MYADMIN2026',
+    usedLabel:'استفاده‌شده', unusedLabel:'استفاده‌نشده', adminCodeCreated:'کد ساخته شد',
+    deleteAccountMenu:'بستن و حذف حساب', confirmDeleteAccount:'حساب شما برای همیشه حذف می‌شود و قابل بازگشت نیست. مطمئنید؟',
+    toastAccountDeleted:'حساب شما حذف شد.',
+    adminsListMenu:'مدیران', adminsListTitle:'لیست مدیران', noAdminsYet:'هنوز مدیری وجود ندارد.',
+    manageMembersMenu:'مدیریت اعضا', manageAdminsMenu:'مدیریت مدیران',
+    manageMembersTitle:'اعضای سایت', manageAdminsTitle:'مدیران سایت',
+    noMembersYet:'هنوز عضوی ثبت‌نام نکرده است.',
+    onlineLabel:'آنلاین', offlineLabel:'آفلاین',
+    banBtn:'مسدود کردن', unbanBtn:'رفع مسدودی', promoteBtn:'ترفیع به مدیر', demoteBtn:'تنزل به عضو',
+    toastUserBanned:'کاربر مسدود شد', toastUserUnbanned:'مسدودی برداشته شد',
+    toastUserPromoted:'کاربر مدیر شد', toastUserDemoted:'کاربر عضو عادی شد',
+    bannedTag:'مسدود',
+    toastAccountBanned:'حساب شما توسط مالک مسدود شد و از سیستم خارج شدید.',
+    userDetailsTitle:'جزئیات حساب', deviceHistoryTitle:'تاریخچه‌ی ورود/ثبت‌نام (آی‌پی و دستگاه)',
+    usernameHistoryTitle:'تاریخچه‌ی تغییر نام کاربری', nameHistoryTitle:'تاریخچه‌ی تغییر نام',
+    avatarHistoryTitle:'تاریخچه‌ی تغییر عکس پروفایل', noHistoryYet:'موردی ثبت نشده است.',
+    avatarChangedEvent:'عکس تغییر کرد', avatarRemovedEvent:'عکس حذف شد',
+    loginActionSignup:'ثبت‌نام', loginActionLogin:'ورود', unknownDevice:'نامشخص',
+    ipLabel:'آی‌پی', deviceLabel:'دستگاه',
+    adminsListTitle:'مدیران سایت', noAdmins:'هنوز مدیری تعیین نشده است.',
+    closeAccountBtn:'بستن و حذف حساب', deleteAccountConfirm:'حساب شما برای همیشه حذف می‌شود و امکان بازگشت نیست. با همین شماره می‌توانید دوباره از صفر ثبت‌نام کنید. ادامه می‌دهید؟',
+    toastAccountDeleted:'حساب شما حذف شد',
+    allUsersMenu:'همه‌ی کاربران', allUsersTitle:'مدیریت کاربران', noUsersYet:'هنوز کسی ثبت‌نام نکرده است.',
+    banBtn:'مسدودسازی', unbanBtn:'رفع مسدودی', promoteBtn:'ترفیع به مدیر', demoteBtn:'تنزل به عضو',
+    bannedBadge:'مسدود', memberLabel:'عضو', adminLabel:'مدیر', ownerLabel:'مالک',
+    confirmBan:'این فرد مسدود شود؟ دیگر به هیچ بخشی از سایت دسترسی نخواهد داشت.',
+    confirmUnban:'مسدودیت این فرد برداشته شود؟',
+    confirmPromote:'این عضو به مدیر ترفیع پیدا کند؟', confirmDemote:'این مدیر به عضو تنزل پیدا کند؟',
+    ownerNoUsers:'هنوز کسی شماره‌ی خود را در ربات تایید نکرده است.',
+    clearListBtn:'پاک کردن لیست', confirmClearList:'کل لیست منتظرهای کد پاک شود؟',
+    toastListCleared:'لیست پاک شد',
+    ownerLoadError:'دریافت لیست با خطا مواجه شد.',
+    codeGeneratedHint:'این کد تا ۲ دقیقه معتبر است. آن را به همین شخص بدهید تا در سایت وارد کند.',
+    backBtn:'بازگشت', loadingText:'در حال بارگذاری...',
+    toastPostPublished:'مقاله منتشر شد', toastPostDeleted:'مقاله حذف شد',
+    choosePhotoTitle:'برای پروفایل خود یک عکس انتخاب کنید',
+    changePhoto:'تغییر عکس پروفایل',
+    chooseFromGallery:'انتخاب از گالری', chooseFromCamera:'گرفتن عکس با دوربین',
+    skipBtn:'رد شدن', saveContinue:'ذخیره و ادامه',
+    editProfile:'ویرایش پروفایل', changePhotoGallery:'تغییر عکس (گالری)', changePhotoCamera:'تغییر عکس (دوربین)',
+    saveBtn:'ذخیره', toastProfileUpdated:'پروفایل بروزرسانی شد', toastAvatarUpdated:'عکس پروفایل بروزرسانی شد',
+    uploadingPhoto:'در حال آپلود عکس...',
+    appearanceTitle:'ظاهر برنامه', lightMode:'روشن', darkMode:'تیره',
+    phoneOrUsername:'شماره تلفن یا نام کاربری', identifierPlaceholder:'09xxxxxxxxx یا نام کاربری',
+    passwordRulesHint:'۸ تا ۱۶ کاراکتر؛ فقط حروف انگلیسی، عدد و _ @ . - ؛ حداقل یک حرف کوچک، یک حرف بزرگ و یک عدد.',
+    passwordInvalidChars:'رمز عبور فقط می‌تواند شامل حروف انگلیسی، عدد و کاراکترهای _ @ . - باشد.',
+    passwordTooShort:'رمز عبور باید بین ۸ تا ۱۶ کاراکتر باشد.',
+    passwordNeedsMix:'رمز عبور باید حداقل یک حرف کوچک، یک حرف بزرگ و یک عدد داشته باشد.',
+    passVeryWeak:'خیلی ضعیف', passWeak:'ضعیف', passMedium:'متوسط', passStrong:'قوی', passVeryStrong:'خیلی قوی',
+  },
+  en: {
+    liveLockedBy:'Live controlled by', toastLiveTaken:'Could not start; another admin may be live.',
+    forgotLink:'Forgot password?', forgotTitle:'Reset password', resetSentTo:'Account phone:',
+    resetVerify:'Verify code', resetVerified:'Identity verified', resetEnter:'Confirm and sign in', resetChange:'Change password',
+    newPass:'New password', repeatPass:'Repeat new password', passMismatch:'Passwords do not match.',
+    savePass:'Save new password', passChanged:'Password changed', resetRequest:'Forgot password',
+    online:'Online', connLost:'Connection Lost',
+    navNews:'News', navLive:'Live', navSettings:'Setting', navProfile:'Profile',
+    delete:'Delete',
+    goals:'Goals', yellow:'Yellow Card', red:'Red Card',
+    half1:'1st Half', half2:'2nd Half', halfP:'Penalty',
+    half1Playing:'1st half in progress', half2Playing:'2nd half in progress', penaltyModeTxt:'Penalty shootout mode',
+    liveActive:'Live stream active', matchEnded:'Match ended',
+    liveStreamLabel:'LIVE STREAM', liveLabel:'LIVE',
+    start:'Start', end:'End', pauseLive:'Pause', resumeLive:'Resume',
+    flipCameraBtn:'Flip Camera', pausedLabel:'PAUSED',
+    fullscreenBtn:'Fullscreen', toastFullscreenFailed:'Could not enter fullscreen.',
+    preSelectFront:'Camera: Front', preSelectBack:'Camera: Back',
+    preSelectLandscape:'Orientation: Landscape', preSelectPortrait:'Orientation: Portrait',
+    qualityBtn:'Quality',
+    chooseOrientationTitle:'Broadcast landscape or portrait?', orientationLandscape:'Landscape', orientationPortrait:'Portrait',
+    chooseQualityTitle:'Save the video at what quality?', qualityLow:'Low (small size)', qualityMedium:'Medium', qualityHigh:'High (large size)',
+    livePausedNote:'The live stream is temporarily paused.',
+    toastLivePaused:'Live paused', toastLiveResumed:'Live resumed',
+    toastCameraFlipped:'Camera switched', toastCameraSwitchFailed:'Failed to switch camera',
+    cameraOffBtn:'Camera Off', cameraOnBtn:'Camera On',
+    muteMicBtn:'Mute Mic', unmuteMicBtn:'Unmute Mic',
+    liveRunningNote:'Live stream is running', viewerNote:'(video is only shown on the admin device — a real streaming server is required)',
+    camStatusOn:'Camera: On', camStatusOff:'Camera: Off',
+    micStatusOn:'Microphone: On', micStatusOff:'Microphone: Muted',
+    notStartedYet:'Live stream has not started yet', endedNote:'Live stream has ended',
+    history:'📼 History', noHistory:'No live stream recorded yet', durationLbl:'Duration',
+    settingsTitle:'Settings',
+    notLoggedIn:'You are not signed in', notLoggedInSub:'Sign in from the Profile tab to see full features',
+    loggedInSub:'Signed in • Role:', admin:'Administrator', user:'User',
+    languageTitle:'Language',
+    continueAsAdmin:'Continue as administrator', continueAsAdminSub:'Enter the admin password to enable management controls',
+    passwordPlaceholder:'Enter your password', continueBtn:'Continue', wrongPassword:'Incorrect password',
+    adminModeOn:'✅ Admin mode is active', exitAdmin:'Exit admin mode',
+    aboutTitle:'About', aboutText:'Data is synced with Artifact cloud storage. Phone verification codes are sent via the site\'s Telegram bot.',
+    welcome:'Welcome to Matchday Live',
+    signIn:'sign in', signUp:'sign up',
+    phoneNumber:'Phone Number', password:'Password',
+    firstName:'First Name', lastName:'Last Name', username:'Username',
+    continueW:'Continue', signInBtn:'Sign In',
+    notRegistered:'This phone number is not registered.',
+    wrongPass:'Incorrect password.',
+    fillAll:'All fields are required.',
+    networkError:'Could not reach the server. Check your connection and try again.',
+    usernameInvalid:'Username must be English letters/numbers/underscore only.',
+    phoneInvalid:'Phone number is not valid.',
+    usernameTaken:'This username is already taken.',
+    phoneTaken:'This phone number is already registered.',
+    otpTitle:'Enter the 6-digit code that was sent',
+    otpDemoNote:'A 6-digit code will be sent via the Telegram bot. If you don\'t receive it, start the bot on Telegram and share your phone number with it first.',
+    verifyAndCreate:'Verify & Create Account',
+    otpIncomplete:'Please enter the full 6-digit code.',
+    otpWrong:'The code entered is incorrect.',
+    logout:'Sign Out',
+    activeDevices:'Active Devices', thisDevice:'This device',
+    deviceNote:'IP and device info is kept only for session security and is never shown to other users.',
+    toastHalfChanged:'Match state changed',
+    toastLiveStarted:'Live stream started', toastCameraDenied:'Could not access camera/microphone',
+    toastPush:'Stream is being pushed',
+    toastCameraOn:'Camera turned on', toastCameraOff:'Camera turned off',
+    toastMicOn:'Microphone turned on', toastMicOff:'Microphone muted',
+    toastLiveEnded:'Live stream ended and added to history',
+    toastRecordingReady:'Recording is ready to download on this device',
+    toastVideoOnlyLocal:'The full video is only available on the device that recorded it',
+    toastAdminOn:'Admin mode enabled', toastAdminOff:'Exited admin mode',
+    toastWelcomeUser:(n)=>'Welcome '+n,
+    toastSignupSuccess:'Account created successfully', toastLogout:'Signed out',
+    otpCodeToast:(c)=>'Verification code sent.',
+    noImage:'No image', phonePlaceholder:'e.g. 5551234567', usernamePlaceholder:'english_only_123',
+    newPost:'New Post', composeTitle:'Publish News Article', composeTextPlaceholder:'Write the article text...',
+    addImage:'Add Image', cancelBtn:'Cancel', publishBtn:'Publish',
+    noNewsYet:'No news published yet', composeEmptyErr:'Add at least one image or some text',
+    watchBtn:'Watch', downloadBtn:'Download', editBtn:'Edit', showLessBtn:'Show less',
+    watchVideoTitle:'Play Video', closeBtn:'Close',
+    confirmDeleteVideo:'Permanently delete this video?', confirmDeletePost:'Permanently delete this article?',
+    toastVideoDeleted:'Video deleted', toastPostUpdated:'Article updated',
+    editPostTitle:'Edit Article', saveEditsBtn:'Save Changes',
+    owner:'Owner', ownerPasswordKey:'Password Key',
+    ownerPanelTitle:'Users Connected to the Telegram Bot',
+    signupAsAdmin:'Sign up as Admin', signupAsMember:'Sign up as Member',
+    adminCodeLabel:'Admin Code', adminCodeRequired:'Enter the admin code.',
+    deliveryTelegram:'Telegram', deliveryBale:'Bale', deliveryRubika:'Rubika', deliveryOwner:'Owner',
+    otpOwnerNote:'Get the code from the Owner and enter it here.',
+    verifyingTitle:'Verifying...', verifyingSub:'Processing security check',
+    verifiedTitle:'Verified Successfully', verifiedSub:'Your number has been verified.',
+    otpBaleNote:'A 6-digit code will be sent via the Bale bot. If you don\'t receive it, start the bot on Bale and share your phone number with it first.',
+    otpRubikaNote:'A 6-digit code will be sent via the Rubika bot. If you don\'t receive it, start the bot on Rubika and type your phone number to it first.',
+    otpComingSoon:'This method is not set up yet; please use "Telegram" or "Owner" for now.',
+    otpChooseTitle:'Choose how to receive the code', wrongNumberBtn:'Wrong number',
+    changeMethodBtn:'Change delivery method', resendCountdown:'Resend in', resendBtn:'Resend Code',
+    startBotHint:'To receive the code, start the bot first:', openBotBtn:'Open Bot',
+    sendingCode:'Sending code...',
+    adminPasswordsMenu:'Admin Passwords', adminCodesTitle:'One-time Admin Codes',
+    createAdminCodeBtn:'Save Code', noAdminCodes:'No codes created yet.',
+    customCodeLabel:'Custom Code', customCodePlaceholder:'e.g. MYADMIN2026',
+    usedLabel:'Used', unusedLabel:'Unused', adminCodeCreated:'Code created',
+    deleteAccountMenu:'Close & Delete Account', confirmDeleteAccount:'Your account will be permanently deleted and cannot be recovered. Are you sure?',
+    toastAccountDeleted:'Your account has been deleted.',
+    adminsListMenu:'Admins', adminsListTitle:'Admin List', noAdminsYet:'No admins yet.',
+    manageMembersMenu:'Manage Members', manageAdminsMenu:'Manage Admins',
+    manageMembersTitle:'Site Members', manageAdminsTitle:'Site Admins',
+    noMembersYet:'No members have signed up yet.',
+    onlineLabel:'Online', offlineLabel:'Offline',
+    banBtn:'Ban', unbanBtn:'Unban', promoteBtn:'Promote to Admin', demoteBtn:'Demote to Member',
+    toastUserBanned:'User banned', toastUserUnbanned:'User unbanned',
+    toastUserPromoted:'User promoted to admin', toastUserDemoted:'User demoted to member',
+    bannedTag:'Banned',
+    toastAccountBanned:'Your account was banned by the Owner and you have been signed out.',
+    userDetailsTitle:'Account Details', deviceHistoryTitle:'Login/Signup History (IP & Device)',
+    usernameHistoryTitle:'Username Change History', nameHistoryTitle:'Name Change History',
+    avatarHistoryTitle:'Profile Photo Change History', noHistoryYet:'Nothing recorded yet.',
+    avatarChangedEvent:'Photo changed', avatarRemovedEvent:'Photo removed',
+    loginActionSignup:'Sign up', loginActionLogin:'Login', unknownDevice:'Unknown',
+    ipLabel:'IP', deviceLabel:'Device',
+    adminsListTitle:'Site Admins', noAdmins:'No admins yet.',
+    closeAccountBtn:'Close & Delete Account', deleteAccountConfirm:'Your account will be permanently deleted and cannot be recovered. You can sign up again with the same number. Continue?',
+    toastAccountDeleted:'Your account was deleted',
+    allUsersMenu:'All Users', allUsersTitle:'Manage Users', noUsersYet:'No one has signed up yet.',
+    banBtn:'Ban', unbanBtn:'Unban', promoteBtn:'Promote to Admin', demoteBtn:'Demote to Member',
+    bannedBadge:'Banned', memberLabel:'Member', adminLabel:'Admin', ownerLabel:'Owner',
+    confirmBan:'Ban this person? They will lose access to everything on the site.',
+    confirmUnban:'Remove the ban on this person?',
+    confirmPromote:'Promote this member to admin?', confirmDemote:'Demote this admin to member?',
+    ownerNoUsers:'No one has verified their number with the bot yet.',
+    clearListBtn:'Clear List', confirmClearList:'Clear the entire list of people waiting for a code?',
+    toastListCleared:'List cleared',
+    ownerLoadError:'Failed to load the list.',
+    codeGeneratedHint:'This code is valid for 2 minutes. Give it to this person to enter on the site.',
+    backBtn:'Back', loadingText:'Loading...',
+    toastPostPublished:'Article published', toastPostDeleted:'Article deleted',
+    choosePhotoTitle:'Choose a profile photo',
+    changePhoto:'Change Profile Photo',
+    chooseFromGallery:'Choose from Gallery', chooseFromCamera:'Take Photo with Camera',
+    skipBtn:'Skip', saveContinue:'Save & Continue',
+    editProfile:'Edit Profile', changePhotoGallery:'Change Photo (Gallery)', changePhotoCamera:'Change Photo (Camera)',
+    saveBtn:'Save', toastProfileUpdated:'Profile updated', toastAvatarUpdated:'Profile photo updated',
+    uploadingPhoto:'Uploading photo...',
+    appearanceTitle:'Appearance', lightMode:'Light', darkMode:'Dark',
+    phoneOrUsername:'Phone Number or Username', identifierPlaceholder:'09xxxxxxxxx or username',
+    passwordRulesHint:'8-16 characters; English letters, numbers and _ @ . - only; at least one lowercase, one uppercase and one number.',
+    passwordInvalidChars:'Password can only contain English letters, numbers and _ @ . -',
+    passwordTooShort:'Password must be 8 to 16 characters.',
+    passwordNeedsMix:'Password must include at least one lowercase letter, one uppercase letter and one number.',
+    passVeryWeak:'Very weak', passWeak:'Weak', passMedium:'Medium', passStrong:'Strong', passVeryStrong:'Very strong',
+  }
+};
+let LANG = 'fa';
+function tt(key){ return TR[LANG][key]; }
+
+/* ============ storage helpers ============
+ * "shared:false"  -> personal to this browser/device -> localStorage
+ * "shared:true"   -> shared across everyone           -> real server API (server.js)
+ * (window.storage only exists inside Claude's own Artifact runtime, not in a
+ * normal browser, so it can't be used for a real, independently-hosted site.) */
+async function sget(key, shared){
+  try{
+    if(!shared){
+      const raw = localStorage.getItem('mdl_'+key);
+      return raw ? JSON.parse(raw) : null;
+    }
+    const res = await fetch('/api/kv/get?key='+encodeURIComponent(key));
+    if(!res.ok) return null;
+    const data = await res.json();
+    return (data && data.value !== undefined) ? data.value : null;
+  }catch(e){ return null; }
+}
+async function sset(key, value, shared){
+  try{
+    if(!shared){
+      localStorage.setItem('mdl_'+key, JSON.stringify(value));
+      return true;
+    }
+    const res = await authFetch('/api/kv/set', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ key, value })
+    });
+    return res.ok;
+  }catch(e){ return false; }
+}
+
+/* ============ toast ============ */
+function toast(msg){
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast glass';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=> el.remove(), 3100);
+}
+
+/* ============ defaults ============ */
+const DEFAULT_MATCH = {
+  teamA:'Team Alpha', teamB:'Team Beta',
+  goalsA:0, goalsB:0, yA:0, yB:0, rA:0, rB:0,
+  half:'1', penA:Array(10).fill(null), penB:Array(10).fill(null),
+  status:'idle', cameraOn:false, micOn:false, startedAt:null, paused:false, facingMode:'user'
+};
+// حساب Owner دیگر اینجا تعریف نمی‌شود؛ سرور (server.js) خودش با رمز
+// هش‌شده در data/db.json می‌سازدش. ورود Owner هم مثل همه از /api/auth/login رد می‌شود.
+// ورود مدیر هم دیگر با یک رمز مشترک («ادمین مود») نیست — هرکس با کد
+// یک‌بارمصرفی که Owner می‌سازد، مستقیم به‌عنوان مدیر ثبت‌نام می‌کند.
+
+/* ============ state ============ */
+let session = { username:null, firstName:'', lastName:'', phone:'', isAdmin:false, isOwner:false, avatarUrl:null };
+// توکن حساب کاربری واقعی (سمت سرور). قبلاً «ورود» فقط یک مقایسه‌ی محلیِ
+// رمز تو مرورگر بود؛ از این به بعد سرور رمز را می‌بیند، هش می‌کند و این
+// توکن را برمی‌گرداند — همین توکن هویت واقعی فرد را نزد سرور اثبات می‌کند.
+let AUTH_TOKEN = localStorage.getItem('mdl_authToken') || null;
+
+function accountToSession(account){
+  return {
+    id: account.id,
+    username: account.username,
+    firstName: account.firstName || '',
+    lastName: account.lastName || '',
+    phone: account.phone || '',
+    isAdmin: account.role==='admin' || account.role==='owner',
+    isOwner: account.role==='owner',
+    avatarUrl: account.avatarUrl || null,
+  };
+}
+async function authFetch(url, opts){
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  if(AUTH_TOKEN) headers['Authorization'] = 'Bearer '+AUTH_TOKEN;
+  return fetch(url, Object.assign({}, opts, { headers }));
+}
+function setAuthToken(token){
+  AUTH_TOKEN = token;
+  if(token) localStorage.setItem('mdl_authToken', token);
+  else localStorage.removeItem('mdl_authToken');
+}
+async function restoreSession(){
+  if(!AUTH_TOKEN) return;
+  try{
+    const res = await authFetch('/api/auth/me');
+    const data = await res.json();
+    if(data && data.ok){
+      session = accountToSession(data.account);
+      authFetch('/api/auth/heartbeat', { method:'POST' }).catch(()=>{});
+    } else {
+      setAuthToken(null);
+    }
+  }catch(e){
+    // خطای شبکه‌ی موقت: توکن را پاک نمی‌کنیم، شاید دفعه‌ی بعد وصل شد.
+  }
+}
+let NEWS_POSTS = [];
+let MATCH = null, HISTORY = [];
+let currentPage = 'news';
+let localStream = null, mediaRecorder = null, recordedChunks = [];
+// نگاشت شناسه‌ی هر آیتم تاریخچه به آدرس Blob محلیِ ویدیوی همان لایو (فقط
+// روی همین دستگاه/مرورگری که لایو را ضبط کرده در دسترس است). قبلاً فقط یک
+// متغیر سراسری (window.__lastRecording) بود که با هر لایوی جدید مقدار
+// لایوهای قبلی را پاک می‌کرد؛ حالا هر آیتم مقدار مخصوص خودش را دارد.
+let RECORDING_BLOBS = {};
+// وقتی یک پنجره‌ی modal (پخش ویدیو، نمایش/ویرایش خبر و ...) باز است، رفرش
+// دوره‌ای صفحه (هر ۲.۵ ثانیه) نباید DOM را از زیرش بازسازی کند.
+let anyModalOpen = false;
+let hoveringNewsFeed = false; // تا موس/انگشت روی کارت‌های خبره، رفرش دوره‌ای صفحه رو جمع‌وجور نکنه
+let pollFailCount = 0;
+let THEME = 'dark';
+
+let composeOpen = false;
+let composePanelBuilt = false;
+let composeImages = [];
+let editProfileOpen = false;
+let avatarPickerImg = null;
+
+/* ============ init ============ */
+async function init(){
+  await restoreSession();
+
+  const newsFeedEl = document.getElementById('newsFeed');
+  if(newsFeedEl){
+    newsFeedEl.addEventListener('mouseenter', ()=>{ hoveringNewsFeed = true; });
+    newsFeedEl.addEventListener('mouseleave', ()=>{ hoveringNewsFeed = false; });
+    newsFeedEl.addEventListener('touchstart', ()=>{ hoveringNewsFeed = true; }, {passive:true});
+    newsFeedEl.addEventListener('touchend', ()=>{ setTimeout(()=>{ hoveringNewsFeed = false; }, 400); });
+  }
+
+  const savedLang = await sget('uiLang', false);
+  LANG = (savedLang==='en'||savedLang==='fa') ? savedLang : 'fa';
+  applyLangStatic();
+
+  const savedTheme = await sget('theme', false);
+  THEME = (savedTheme==='light'||savedTheme==='dark') ? savedTheme : 'dark';
+  applyTheme();
+
+  // ⚠️ حساب Owner دیگر اینجا ساخته نمی‌شود — سرور خودش موقع بالا آمدن،
+  // با رمز هش‌شده در data/db.json می‌سازدش (server.js → ensureOwnerAccount).
+  // ادمین‌مود قدیمی (رمز مشترک) هم حذف شد؛ حالا مدیر شدن فقط از طریق
+  // ثبت‌نام با کد یک‌بارمصرف مدیر (پسورد مدیران) انجام می‌شود.
+
+  await refreshAll();
+  renderAll();
+  goPage('news');
+  setInterval(pollLoop, 2500);
+}
+
+/* ============ theme (light/dark, available to everyone) ============ */
+async function setTheme(t){
+  if(t===THEME) return;
+  THEME = t;
+  await sset('theme', THEME, false);
+  applyTheme();
+}
+function toggleTheme(){
+  setTheme(THEME==='light' ? 'dark' : 'light');
+}
+function applyTheme(){
+  document.body.classList.toggle('theme-light', THEME==='light');
+  document.querySelectorAll('.theme-switch-track').forEach(track=>{
+    track.classList.toggle('light', THEME==='light');
+  });
+  const mini = document.getElementById('themeToggleTop');
+  if(mini) mini.classList.toggle('light', THEME==='light');
+}
+
+function isTypingActive(){
+  const ae = document.activeElement;
+  if(!ae) return false;
+  const tag = ae.tagName;
+  if(tag!=='INPUT' && tag!=='TEXTAREA') return false;
+  const app = document.getElementById('app');
+  return !!(app && app.contains(ae));
+}
+let heartbeatTick = 0;
+async function pollLoop(){
+  const ok = await refreshAll();
+  const el = document.getElementById('connStatus');
+  const txt = document.getElementById('connTxt');
+  if(ok){ pollFailCount=0; el.classList.remove('lost'); txt.textContent=tt('online'); }
+  else{ pollFailCount++; if(pollFailCount>=2){ el.classList.add('lost'); txt.textContent=tt('connLost'); } }
+  if(session.username){
+    heartbeatTick++;
+    if(heartbeatTick>=8){ // هر ~۲۰ ثانیه (۸ × ۲.۵ ثانیه)، نه هر تیک، تا فشار زیادی به سرور نیاد
+      heartbeatTick = 0;
+      await checkAccountLive();
+    }
+  }
+  /* Skip the periodic re-render while the person is actively typing (sign in/up, OTP,
+     edit-profile, team name, admin password, etc.) so the on-screen keyboard doesn't
+     get dismissed by inputs being rebuilt out from under them. Also skip while an
+     auth form (sign in/up/otp/avatar) is open at all: clicking "submit" moves focus
+     to the button, and if that submit produced a validation error we don't want the
+     next poll tick to wipe out what the person already typed. */
+  if(!isTypingActive() && !authMode && !anyModalOpen && !editProfileOpen && !hoveringNewsFeed) renderAll();
+}
+// هر بار صدا زده می‌شه، آخرین وضعیت حساب رو از سرور می‌گیره — اگه مالک
+// نقش فرد رو عوض کرده باشه (ترفیع/تنزل) یا مسدودش کرده باشه، همین‌جا
+// خودش رو به‌روز می‌کنه، بدون این‌که فرد نیاز به خروج و ورود دوباره داشته باشه.
+async function checkAccountLive(){
+  try{
+    const res = await authFetch('/api/auth/heartbeat', { method:'POST' });
+    if(res.status===403){
+      // حساب مسدود شده — خارجش کن
+      setAuthToken(null);
+      session = { username:null, firstName:'', lastName:'', phone:'', isAdmin:false, isOwner:false, avatarUrl:null };
+      renderAll();
+      toast(tt('toastAccountBanned'));
+      return;
+    }
+    const data = await res.json().catch(()=>null);
+    if(data && data.ok && data.account){
+      const fresh = accountToSession(data.account);
+      if(JSON.stringify(fresh)!==JSON.stringify(session)){
+        session = fresh;
+        // اگه فرم ویرایش باز بود، رندر نکن (که فیلدهای درحال‌تایپ/عکس تازه
+        // انتخاب‌شده از دست نره) — بعد از بسته‌شدنش، renderAll بعدی خودش
+        // اطلاعات تازه رو نشون می‌ده.
+        if(!editProfileOpen) renderAll();
+      }
+    }
+  }catch(e){
+    // خطای شبکه‌ی موقت؛ همین چرخه‌ی بعدی دوباره امتحان می‌شه.
+  }
+}
+
+async function refreshAll(){
+  try{
+    const posts = await sget('newsPosts', true);
+    const m = await sget('match', true);
+    const h = await sget('history', true);
+    NEWS_POSTS = posts || [];
+    MATCH = normalizeMatch(m || DEFAULT_MATCH);
+    HISTORY = h || [];
+    return true;
+  }catch(e){ return false; }
+}
+function normalizeMatch(m){
+  ['penA','penB'].forEach(k=>{
+    if(!Array.isArray(m[k])) m[k] = Array(10).fill(null);
+    while(m[k].length < 10) m[k].push(null);
+  });
+  return m;
+}
+function escH(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+async function saveNewsPosts(){ await sset('newsPosts', NEWS_POSTS, true); }
+async function saveMatch(){ return sset('match', MATCH, true); }
+// مدیر است و یا لایوی در جریان نیست، یا خودش آن را شروع کرده
+function canControlLive(){
+  if(!session.isAdmin) return false;
+  return MATCH.status!=='live' || !MATCH.broadcasterId || MATCH.broadcasterId===session.id;
+}
+async function saveHistory(){ await sset('history', HISTORY, true); }
+
+/* ============ language switching ============ */
+async function setLang(lang){
+  if(lang===LANG) return;
+  LANG = lang;
+  await sset('uiLang', LANG, false);
+  applyLangStatic();
+  if(composePanelBuilt) buildComposePanel();
+  renderAll();
+}
+function applyLangStatic(){
+  const html = document.documentElement;
+  const body = document.body;
+  const dir = LANG==='fa' ? 'rtl' : 'ltr';
+  html.setAttribute('lang', LANG);
+  html.setAttribute('dir', dir);
+  body.setAttribute('dir', dir);
+  body.classList.toggle('lang-fa', LANG==='fa');
+  body.classList.toggle('lang-en', LANG==='en');
+
+  document.getElementById('optFa').classList.toggle('active', LANG==='fa');
+  document.getElementById('optEn').classList.toggle('active', LANG==='en');
+
+  document.getElementById('connTxt').textContent = tt('online');
+  document.getElementById('newPostBtnTxt').textContent = tt('newPost');
+
+  document.getElementById('navLabelNews').textContent = tt('navNews');
+  document.getElementById('navLabelLive').textContent = tt('navLive');
+  document.getElementById('navLabelProfile').textContent = tt('navProfile');
+
+  document.querySelector('#halfTabs [data-half="1"]').textContent = tt('half1');
+  document.querySelector('#halfTabs [data-half="2"]').textContent = tt('half2');
+  document.querySelector('#halfTabs [data-half="p"]').textContent = tt('halfP');
+
+  document.getElementById('histTitle').textContent = tt('history');
+
+  document.getElementById('themePanelTitle').textContent = tt('appearanceTitle');
+  document.getElementById('devicesTitle').textContent = tt('activeDevices');
+}
+
+/* ============ routing ============ */
+function goPage(name){
+  currentPage = name;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.navitem').forEach(n=> n.classList.toggle('active', n.dataset.page===name));
+  renderAll();
+}
+function renderAll(){
+  // اگه یه خبر باز مونده یا کاربر داره با استک عکس‌ها تعامل می‌کنه (پایین
+  // کشیده)، بازسازی فید اخبار رو موقتاً نگه می‌داریم تا زیر دستش عوض
+  // نشه — ولی بقیه‌ی صفحه (زنده/پروفایل) عادی آپدیت می‌شن.
+  if(!(expandedPostIds.size>0 || spreadStackIds.size>0)){
+    renderNews();
+  }
+  renderLive();
+  renderProfile();
+}
+
+/* ============ NEWS / ARTICLES ============ */
+let expandedPostIds = new Set();
+let spreadStackIds = new Set(); // کدوم استک‌های عکس، با کشیدن انگشت به پایین بازن — این باید بین رفرش‌های دوره‌ای پایدار بمونه
+function toggleExpandPost(id){
+  if(expandedPostIds.has(id)) expandedPostIds.delete(id);
+  else expandedPostIds.add(id);
+  renderNews();
+}
+// به‌جای تکیه به CSS :hover خالص (که وقتی عکس‌ها روی هم بیفتند، مرورگر
+// بین چند عنصر گیج می‌شه و پرش رفت‌وبرگشتی می‌ده)، این‌جا با mouseenter
+// جاوااسکریپتی، عکسی که موس/انگشت رویشه رو مستقیم آخرین فرزند DOM می‌کنیم
+// (که طبق CSS یعنی جلوترین لایه) — قطعی و بدون ابهام.
+function initStackInteractions(stack, postId){
+  const getImgs = ()=> Array.from(stack.querySelectorAll('.stack-img'));
+  // بعد از هر جابه‌جایی، تا وقتی ترنزیشن CSS (۰.۳ ثانیه) تموم نشده، جابه‌جایی
+  // جدید قبول نمی‌کنیم — چون وقتی یه عکس میاد جلو، بقیه هم جابه‌جا می‌شن و
+  // ممکنه یه لحظه یکی دیگه دقیقاً زیر همون موسِ ثابت قرار بگیره و دوباره
+  // تریگر بشه (همون رفت‌وبرگشت سریعی که باگ می‌زد).
+  let swapLocked = false;
+  getImgs().forEach(img=>{
+    img.addEventListener('mouseenter', ()=>{
+      if(swapLocked) return;
+      const imgs = getImgs();
+      if(imgs[imgs.length-1] === img) return; // از قبل جلوعه، کاری لازم نیست
+      swapLocked = true;
+      stack.appendChild(img);
+      setTimeout(()=>{ swapLocked = false; }, 320);
+    });
+  });
+
+  // ---- حرکات لمسی، برای گوشی/تبلت بدون موس ----
+  // پایین = باز و زاویه‌دار شدن (معادل هاور با موس)
+  // بالا (وقتی بازه) = برگشت به حالت اول
+  // چپ/راست (وقتی بازه) = چرخش لایه‌ها، حتی چندبار پشت‌سرهم
+  let touchRefX=null, touchRefY=null, gestureDone=false;
+  stack.addEventListener('touchstart', (ev)=>{
+    if(ev.touches.length!==1) return;
+    touchRefX = ev.touches[0].clientX;
+    touchRefY = ev.touches[0].clientY;
+    gestureDone = false;
+  }, {passive:true});
+  stack.addEventListener('touchmove', (ev)=>{
+    if(touchRefX===null) return;
+    const dx = ev.touches[0].clientX - touchRefX;
+    const dy = ev.touches[0].clientY - touchRefY;
+    const spread = stack.classList.contains('touch-spread');
+    const THRESH = 24;
+
+    if(!spread){
+      // هنوز باز نشده: فقط کشیدن به پایین بازش می‌کنه
+      if(dy > THRESH && Math.abs(dy) > Math.abs(dx)*1.2){
+        stack.classList.add('touch-spread');
+        spreadStackIds.add(postId);
+        gestureDone = true;
+        touchRefX = ev.touches[0].clientX;
+        touchRefY = ev.touches[0].clientY;
+        ev.preventDefault();
+      }
+      return;
+    }
+
+    // از اینجا به بعد استک بازه: چپ/راست بچرخون، بالا ببندش
+    if(Math.abs(dx) > THRESH && Math.abs(dx) > Math.abs(dy)*1.2){
+      const imgs = getImgs();
+      if(imgs.length > 1){
+        if(dx > 0){
+          // راست: لایه‌ی جلو می‌ره عقب، لایه‌ی بعدی میاد جلو
+          stack.insertBefore(imgs[imgs.length-1], stack.firstChild);
+        } else {
+          // چپ: لایه‌ی عقب برمی‌گرده جلو
+          stack.appendChild(imgs[0]);
+        }
+      }
+      gestureDone = true;
+      touchRefX = ev.touches[0].clientX;
+      touchRefY = ev.touches[0].clientY;
+      ev.preventDefault();
+    } else if(dy < -THRESH && Math.abs(dy) > Math.abs(dx)*1.2){
+      // بالا: برگرد به حالت جمع‌شده‌ی اول
+      stack.classList.remove('touch-spread');
+      spreadStackIds.delete(postId);
+      gestureDone = true;
+      touchRefX = ev.touches[0].clientX;
+      touchRefY = ev.touches[0].clientY;
+      ev.preventDefault();
+    }
+  }, {passive:false});
+  stack.addEventListener('touchend', ()=>{
+    touchRefX=null; touchRefY=null;
+    if(gestureDone) stack._justSwiped = true;
+  });
+  // جلوگیری از این‌که حرکت لمسی روی استک، باعث باز/بسته شدن کل کارت خبر بشه
+  stack.addEventListener('click', (ev)=>{
+    if(stack._justSwiped){
+      ev.stopPropagation();
+      ev.preventDefault();
+      stack._justSwiped = false;
+    }
+  }, true);
+}
+function renderNews(){
+  const isAdmin = session.isAdmin;
+  document.getElementById('newPostBtn').classList.toggle('hidden', !isAdmin);
+  document.getElementById('composePanel').classList.toggle('hidden', !(isAdmin && composeOpen));
+
+  const feed = document.getElementById('newsFeed');
+  feed.innerHTML = '';
+  if(!NEWS_POSTS.length){
+    feed.innerHTML = '<div class="empty-note glass">'+tt('noNewsYet')+'</div>';
+    return;
+  }
+  const locale = LANG==='fa' ? 'fa-IR' : 'en-US';
+  NEWS_POSTS.forEach(post=>{
+    const card = document.createElement('div');
+    card.className = 'post-card glass';
+    const expanded = expandedPostIds.has(post.id);
+    const hasImages = post.images && post.images.length;
+
+    if(isAdmin){
+      const actions = document.createElement('div');
+      actions.className = 'post-admin-actions';
+      const editBtn = document.createElement('button');
+      editBtn.className='chip-btn'; editBtn.textContent = tt('editBtn');
+      editBtn.onclick = (e)=>{ e.stopPropagation(); openEditPost(post.id); };
+      actions.appendChild(editBtn);
+      const delBtn = document.createElement('button');
+      delBtn.className='chip-btn danger'; delBtn.textContent = tt('delete');
+      delBtn.onclick = (e)=>{ e.stopPropagation(); deletePost(post.id); };
+      actions.appendChild(delBtn);
+      card.appendChild(actions);
+    }
+
+    if(!expanded){
+      // ---- حالت جمع‌شده: استک عکس‌ها (۳ تا، یا ۴ تا اگه بیشتر از ۳ عکس باشه) + یک خط متن ----
+      // عکس‌های عمودی به‌شکل کارت‌های بلندِ روی‌هم (مثل اسکرین‌شات)، افقی‌ها به‌شکل قبلی.
+      if(hasImages){
+        const stack = document.createElement('div');
+        stack.className = 'post-collapsed-stack';
+        if(spreadStackIds.has(post.id)) stack.classList.add('touch-spread');
+        const stackCount = post.images.length > 3 ? 4 : 3;
+        if(post.images.length > 3) stack.classList.add('stack-has-more');
+        const probe = new Image();
+        probe.onload = ()=>{
+          if(probe.naturalHeight > probe.naturalWidth) stack.classList.add('stack-portrait');
+        };
+        probe.src = post.images[0];
+        post.images.slice(0,stackCount).forEach(src=>{
+          const im = document.createElement('img');
+          im.className='stack-img'; im.src = src; im.loading='lazy';
+          stack.appendChild(im);
+        });
+        if(post.images.length > stackCount){
+          const badge = document.createElement('div');
+          badge.className = 'stack-more-badge';
+          badge.textContent = '+'+(post.images.length - stackCount);
+          stack.appendChild(badge);
+        }
+        initStackInteractions(stack, post.id);
+        card.appendChild(stack);
+      }
+      if(post.text){
+        const p = document.createElement('div'); p.className='post-collapsed-text';
+        p.textContent = post.text;
+        card.appendChild(p);
+      }
+      card.onclick = ()=> toggleExpandPost(post.id);
+    } else {
+      // ---- حالت بازشده: عکس‌ها کامل و افقی (طبق ابعاد خودشون) + متن کامل ----
+      if(hasImages){
+        const imgsWrap = document.createElement('div');
+        imgsWrap.className = 'post-expanded-images';
+        post.images.forEach(src=>{
+          const im = document.createElement('img');
+          im.src = src;
+          im.onclick = (e)=>{ e.stopPropagation(); openImageLightbox(src); };
+          imgsWrap.appendChild(im);
+        });
+        card.appendChild(imgsWrap);
+      }
+      if(post.text){
+        const p = document.createElement('p'); p.className='post-expanded-text'; p.textContent = post.text;
+        card.appendChild(p);
+      }
+      const showLessBtn = document.createElement('button');
+      showLessBtn.className = 'auth-btn show-less-btn';
+      showLessBtn.textContent = tt('showLessBtn');
+      showLessBtn.onclick = (e)=>{ e.stopPropagation(); toggleExpandPost(post.id); };
+      card.appendChild(showLessBtn);
+    }
+
+    const meta = document.createElement('div'); meta.className='post-meta';
+    meta.textContent = new Date(post.createdAt).toLocaleString(locale);
+    card.appendChild(meta);
+
+    feed.appendChild(card);
+  });
+}
+function openImageLightbox(src){
+  const ov = document.getElementById('imageLightboxOverlay');
+  ov.innerHTML =
+    '<div class="lightbox-inner">'+
+      '<img src="'+src+'">'+
+      '<button class="auth-btn video-modal-close" onclick="closeImageLightbox()">'+tt('closeBtn')+'</button>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeImageLightbox(); };
+}
+function closeImageLightbox(){
+  const ov = document.getElementById('imageLightboxOverlay');
+  ov.classList.add('hidden');
+  ov.innerHTML = '';
+  anyModalOpen = false;
+}
+let editingPostId = null;
+let editImages = [];
+function closePostView(){
+  const ov = document.getElementById('postViewOverlay');
+  ov.classList.add('hidden');
+  ov.innerHTML='';
+  anyModalOpen = false;
+  editingPostId = null;
+}
+function openEditPost(id){
+  if(!session.isAdmin) return;
+  const post = NEWS_POSTS.find(p=>p.id===id);
+  if(!post) return;
+  editingPostId = id;
+  editImages = (post.images || []).slice();
+  const ov = document.getElementById('postViewOverlay');
+  ov.innerHTML =
+    '<div class="modal-box post-view-box glass">'+
+      '<div class="lbl" style="font-weight:700;margin-bottom:12px;">'+tt('editPostTitle')+'</div>'+
+      '<div class="compose-images" id="editImages"></div>'+
+      '<textarea class="compose-textarea" id="editText" placeholder="'+tt('composeTextPlaceholder')+'">'+escH(post.text||'')+'</textarea>'+
+      '<div class="form-err" id="editErr"></div>'+
+      '<div class="compose-actions">'+
+        '<button class="auth-btn" onclick="closePostView()">'+tt('cancelBtn')+'</button>'+
+        '<button class="auth-btn primary" style="flex:2" onclick="saveEditPost()">'+tt('saveEditsBtn')+'</button>'+
+      '</div>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  renderEditImageSlots();
+  ov.onclick = (ev)=>{ if(ev.target===ov) closePostView(); };
+}
+function renderEditImageSlots(){
+  const wrap = document.getElementById('editImages');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+  editImages.forEach((src, idx)=>{
+    const slot = document.createElement('div'); slot.className='compose-image-slot';
+    const im = document.createElement('img'); im.src = src; slot.appendChild(im);
+    const rm = document.createElement('div'); rm.className='remove-x'; rm.textContent='×';
+    rm.onclick = (e)=>{ e.stopPropagation(); editImages.splice(idx,1); renderEditImageSlots(); };
+    slot.appendChild(rm);
+    wrap.appendChild(slot);
+  });
+  if(editImages.length < 4){
+    const add = document.createElement('div'); add.className='compose-image-slot';
+    add.innerHTML = '<span class="plus-ic">+</span>';
+    add.onclick = addEditImage;
+    wrap.appendChild(add);
+  }
+}
+function addEditImage(){
+  const inp = document.getElementById('newsFileInput');
+  inp.onchange = async ()=>{
+    const f = inp.files[0]; if(!f) return;
+    const dataUrl = await compressImage(f, 900, 0.8);
+    editImages.push(dataUrl);
+    renderEditImageSlots();
+    inp.value='';
+  };
+  inp.click();
+}
+async function saveEditPost(){
+  if(!session.isAdmin || !editingPostId) return;
+  const ta = document.getElementById('editText');
+  const text = ta ? ta.value.trim() : '';
+  const err = document.getElementById('editErr');
+  if(!editImages.length && !text){ err.textContent = tt('composeEmptyErr'); return; }
+  const idx = NEWS_POSTS.findIndex(p=>p.id===editingPostId);
+  if(idx<0){ closePostView(); return; }
+  NEWS_POSTS[idx] = { ...NEWS_POSTS[idx], images: editImages.slice(), text: text || null };
+  await saveNewsPosts();
+  editImages = [];
+  closePostView();
+  renderNews();
+  toast(tt('toastPostUpdated'));
+}
+
+function toggleCompose(){
+  if(!session.isAdmin) return;
+  composeOpen = !composeOpen;
+  if(composeOpen && !composePanelBuilt){ buildComposePanel(); composePanelBuilt = true; }
+  document.getElementById('composePanel').classList.toggle('hidden', !composeOpen);
+  if(composeOpen) renderComposeImageSlots();
+}
+function buildComposePanel(){
+  const panel = document.getElementById('composePanel');
+  panel.innerHTML =
+    '<div class="lbl" style="font-weight:700;margin-bottom:12px;">'+tt('composeTitle')+'</div>'+
+    '<div class="compose-images" id="composeImages"></div>'+
+    '<textarea class="compose-textarea" id="composeText" placeholder="'+tt('composeTextPlaceholder')+'"></textarea>'+
+    '<div class="form-err" id="composeErr"></div>'+
+    '<div class="compose-actions">'+
+      '<button class="auth-btn" onclick="cancelCompose()">'+tt('cancelBtn')+'</button>'+
+      '<button class="auth-btn primary" style="flex:2" onclick="publishPost()">'+tt('publishBtn')+'</button>'+
+    '</div>';
+}
+function renderComposeImageSlots(){
+  const wrap = document.getElementById('composeImages');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+  composeImages.forEach((src, idx)=>{
+    const slot = document.createElement('div'); slot.className='compose-image-slot';
+    const im = document.createElement('img'); im.src = src; slot.appendChild(im);
+    const rm = document.createElement('div'); rm.className='remove-x'; rm.textContent='×';
+    rm.onclick = (e)=>{ e.stopPropagation(); composeImages.splice(idx,1); renderComposeImageSlots(); };
+    slot.appendChild(rm);
+    wrap.appendChild(slot);
+  });
+  if(composeImages.length < 4){
+    const add = document.createElement('div'); add.className='compose-image-slot';
+    add.innerHTML = '<span class="plus-ic">+</span>';
+    add.onclick = addComposeImage;
+    wrap.appendChild(add);
+  }
+}
+function addComposeImage(){
+  const inp = document.getElementById('newsFileInput');
+  inp.onchange = async ()=>{
+    const f = inp.files[0]; if(!f) return;
+    const dataUrl = await compressImage(f, 900, 0.8);
+    composeImages.push(dataUrl);
+    renderComposeImageSlots();
+    inp.value='';
+  };
+  inp.click();
+}
+function cancelCompose(){
+  composeImages = [];
+  const ta = document.getElementById('composeText');
+  if(ta) ta.value='';
+  const err = document.getElementById('composeErr');
+  if(err) err.textContent='';
+  composeOpen = false;
+  document.getElementById('composePanel').classList.add('hidden');
+}
+async function publishPost(){
+  const ta = document.getElementById('composeText');
+  const text = ta ? ta.value.trim() : '';
+  const err = document.getElementById('composeErr');
+  if(!composeImages.length && !text){ err.textContent = tt('composeEmptyErr'); return; }
+  const post = { id:'p_'+Date.now(), images: composeImages.slice(), text: text || null, createdAt: Date.now() };
+  NEWS_POSTS.unshift(post);
+  await saveNewsPosts();
+  composeImages = [];
+  if(ta) ta.value='';
+  if(err) err.textContent='';
+  composeOpen = false;
+  document.getElementById('composePanel').classList.add('hidden');
+  renderNews();
+  toast(tt('toastPostPublished'));
+}
+async function deletePost(id){
+  if(!confirm(tt('confirmDeletePost'))) return;
+  NEWS_POSTS = NEWS_POSTS.filter(p=>p.id!==id);
+  await saveNewsPosts();
+  renderNews();
+  toast(tt('toastPostDeleted'));
+}
+function compressImage(file, maxW, quality){
+  return new Promise((resolve)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const scale = Math.min(1, maxW/img.width);
+        const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+        const canvas = document.createElement('canvas');
+        canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ============ LIVE render ============ */
+function renderLive(){
+  const isAdmin = canControlLive();
+  renderTeamCard('A'); renderTeamCard('B');
+
+  document.querySelectorAll('.half-tab').forEach(el=>{
+    const h = el.dataset.half;
+    el.textContent = h==='1'?tt('half1') : h==='2'?tt('half2') : tt('halfP');
+    el.classList.toggle('active', String(h)===String(MATCH.half));
+    el.onclick = isAdmin ? (()=> setHalf(h)) : null;
+    el.style.cursor = isAdmin ? 'pointer' : 'default';
+    el.style.opacity = isAdmin ? '1' : '0.85';
+  });
+
+  const statusLine = document.getElementById('matchStatusLine');
+  const halfLabel = MATCH.half==='1'?tt('half1Playing'):(MATCH.half==='2'?tt('half2Playing'):tt('penaltyModeTxt'));
+  statusLine.textContent = halfLabel + (MATCH.status==='live' ? ' • '+tt('liveActive') : (MATCH.status==='ended' ? ' • '+tt('matchEnded') : ''));
+  if(session.isAdmin && !isAdmin) statusLine.textContent += ' • '+tt('liveLockedBy')+' @'+(MATCH.broadcasterName||'');
+
+  const penWrap = document.getElementById('penaltyWrap');
+  penWrap.classList.toggle('show', MATCH.half==='p');
+  document.getElementById('penALabel').textContent = MATCH.teamA;
+  document.getElementById('penBLabel').textContent = MATCH.teamB;
+  renderPenRow('penRowA','penA');
+  renderPenRow('penRowB','penB');
+
+  renderVideoArea();
+  renderHistory();
+}
+function renderTeamCard(which){
+  const isAdmin = canControlLive();
+  const el = document.getElementById('teamCard'+which);
+  const name = MATCH['team'+which];
+  const goals = MATCH['goals'+which];
+  const y = MATCH['y'+which], r = MATCH['r'+which];
+  el.innerHTML = '';
+  const h3 = document.createElement('h3');
+  if(isAdmin){
+    h3.className = 'team-name-h3 editable';
+    h3.innerHTML = '<span class="tn-text">'+escH(name)+'</span><span class="tn-edit-ic">✎</span>';
+    h3.onclick = ()=> editTeamName(which);
+  } else {
+    h3.className = 'team-name-h3';
+    h3.textContent = name;
+  }
+  el.appendChild(h3);
+
+  el.appendChild(statRow(tt('goals'), goals, isAdmin, (delta)=>{
+    MATCH['goals'+which] = Math.max(0, MATCH['goals'+which]+delta); saveMatch(); renderLive();
+  }));
+  el.appendChild(statRow(tt('yellow'), y, isAdmin, (delta)=>{
+    MATCH['y'+which] = Math.max(0, MATCH['y'+which]+delta); saveMatch(); renderLive();
+  }, 'y'));
+  el.appendChild(statRow(tt('red'), r, isAdmin, (delta)=>{
+    MATCH['r'+which] = Math.max(0, MATCH['r'+which]+delta); saveMatch(); renderLive();
+  }, 'r'));
+}
+function statRow(label, value, isAdmin, onDelta, dotClass){
+  const row = document.createElement('div'); row.className='team-stat-row';
+  const lbl = document.createElement('div');
+  if(dotClass){ lbl.innerHTML = '<span class="card-dot '+dotClass+'"></span>' + label; }
+  else lbl.textContent = label;
+  row.appendChild(lbl);
+  if(isAdmin){
+    const st = document.createElement('div'); st.className='stepper';
+    const minus = document.createElement('button'); minus.textContent='−'; minus.onclick=()=>onDelta(-1);
+    const val = document.createElement('span'); val.className='val'; val.textContent=value;
+    const plus = document.createElement('button'); plus.textContent='+'; plus.onclick=()=>onDelta(1);
+    st.appendChild(minus); st.appendChild(val); st.appendChild(plus);
+    row.appendChild(st);
+  } else {
+    const val = document.createElement('div'); val.className='val'; val.textContent=value;
+    row.appendChild(val);
+  }
+  return row;
+}
+function setHalf(h){
+  if(!canControlLive()) return;
+  MATCH.half = String(h);
+  saveMatch(); renderLive();
+  toast(tt('toastHalfChanged'));
+}
+function editTeamName(which){
+  if(!canControlLive()) return;
+  const el = document.getElementById('teamCard'+which);
+  const h3 = el.querySelector('h3');
+  const current = MATCH['team'+which];
+  h3.innerHTML = '<input class="team-name-input" id="teamNameInput'+which+'" maxlength="24">';
+  const inp = document.getElementById('teamNameInput'+which);
+  inp.value = current;
+  inp.focus(); inp.select();
+  let done = false;
+  const commit = async ()=>{
+    if(done) return; done = true;
+    const val = inp.value.trim();
+    if(val && val !== current){ MATCH['team'+which] = val; await saveMatch(); }
+    renderLive();
+  };
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keydown', (e)=>{
+    if(e.key==='Enter'){ inp.blur(); }
+    else if(e.key==='Escape'){ done = true; renderLive(); }
+  });
+}
+function renderPenRow(rowId, teamKey){
+  const isAdmin = canControlLive();
+  const row = document.getElementById(rowId);
+  row.innerHTML='';
+  MATCH[teamKey].forEach((val, idx)=>{
+    const c = document.createElement('div');
+    c.className = 'pcircle' + (val==='g'?' g':val==='r'?' r':'') + (isAdmin?' admin':'');
+    if(isAdmin){
+      c.onclick = ()=>{
+        const cur = MATCH[teamKey][idx];
+        const next = cur===null ? 'g' : (cur==='g' ? 'r' : null);
+        MATCH[teamKey][idx] = next;
+        saveMatch(); renderLive();
+      };
+    }
+    row.appendChild(c);
+  });
+}
+
+/* ============================================================
+ *  معماری ضبط لایو: به‌جای ضبط مستقیم از دوربین، هر فریم رو رو یه
+ *  <canvas> پنهان می‌کشیم (تصویر دوربین + گرافیک‌های امتیاز/پنالتی) و
+ *  خروجی همون canvas رو ضبط می‌کنیم. این‌طوری:
+ *   - توقف/ادامه یعنی واقعاً mediaRecorder.pause()/resume() —  خود
+ *     مرورگر تضمین می‌کنه فایل نهایی یه ویدیوی پیوسته بشه، بدون گپ.
+ *   - سوییچ دوربین فقط منبع تصویریِ کشیده‌شده رو عوض می‌کنه؛ چون استریم
+ *     ضبط‌شونده (خروجی canvas) عوض نمی‌شه، ضبط اصلاً قطع نمی‌شه.
+ *   - گرافیک‌ها همیشه با خود ویدیو ضبط می‌شن (چون قبل از ضبط، رو تصویر
+ *     نشسته‌ن)، ولی حین توقف/قبل از شروع، چیزی جز صفحه‌ی سیاه کشیده نمی‌شه.
+ * ============================================================ */
+let liveCtx = null;
+let drawLoopId = null;
+let currentFacingMode = 'user';
+let liveOrientation = 'landscape'; // 'landscape' | 'portrait' — قبل از شروع انتخاب می‌شه
+let liveQuality = 'high'; // 'high' | 'medium' | 'low' — قبل از شروع انتخاب می‌شه
+const QUALITY_PRESETS = {
+  high:   { w:1280, h:720,  bitrate:3500000 },
+  medium: { w:854,  h:480,  bitrate:1500000 },
+  low:    { w:640,  h:360,  bitrate:700000  },
+};
+let livePaused = false;
+let overlayStartedAt = null; // برای افکت ورود گرافیک‌ها
+
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function halfLabelShort(){
+  if(MATCH.half==='1') return tt('half1');
+  if(MATCH.half==='2') return tt('half2');
+  return tt('halfP');
+}
+function drawScoreGraphic(ctx, w, h, alpha, slide){
+  const boxW = Math.min(230, w*0.56), boxH = 52;
+  // طبق خواسته، این کادر الان سمت چپ بالای صفحه‌ست (قبلاً راست بود)
+  const x = 14, y = 14 - slide;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // نکته‌ی مهم: جهت متن این گرافیک رو همیشه LTR قفل می‌کنیم — وگرنه با
+  // عوض‌شدن زبان سایت به فارسی (RTL)، بعضی مرورگرها ترتیب/جهت نوشته‌ها
+  // رو داخل خود canvas برعکس می‌کنن و جای اسم تیم‌ها با گل‌ها ناهماهنگ
+  // می‌شه (چون گل‌ها یه فیلد جدا و بدون جهت هستن).
+  ctx.direction = 'ltr';
+
+  // پس‌زمینه‌ی شیشه‌ای با گرادیانت + سایه‌ی ملایم برای عمق بیشتر
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  roundRectPath(ctx, x, y, boxW, boxH, 14);
+  const bg = ctx.createLinearGradient(x,y,x,y+boxH);
+  bg.addColorStop(0,'rgba(16,24,46,0.88)'); bg.addColorStop(1,'rgba(6,10,22,0.88)');
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(56,225,255,0.4)';
+  ctx.stroke();
+  // خط نازک تزئینی بالا، به‌رنگ سایت
+  roundRectPath(ctx, x, y, boxW, 3, 3);
+  ctx.fillStyle = 'rgba(56,225,255,0.85)'; ctx.fill();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '700 12px sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(clipText(ctx, MATCH.teamA, boxW*0.36), x+12, y+21);
+  ctx.textAlign = 'right';
+  ctx.fillText(clipText(ctx, MATCH.teamB, boxW*0.36), x+boxW-12, y+21);
+  ctx.textAlign = 'center';
+  ctx.font = '800 16px sans-serif';
+  ctx.fillStyle = '#38e1ff';
+  ctx.fillText(MATCH.goalsA+' - '+MATCH.goalsB, x+boxW/2, y+21);
+
+  ctx.font = '600 10.5px sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  ctx.fillText(halfLabelShort(), x+boxW/2, y+40);
+  ctx.restore();
+}
+function clipText(ctx, text, maxW){
+  if(ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while(t.length>1 && ctx.measureText(t+'…').width > maxW) t = t.slice(0,-1);
+  return t+'…';
+}
+function drawPenaltyRowCanvas(ctx, arr, startX, y, dir, gap, r){
+  arr.forEach((val,i)=>{
+    const cx = startX + dir*i*gap;
+    if(val==='g' || val==='r'){
+      ctx.shadowColor = val==='g' ? 'rgba(52,214,122,.75)' : 'rgba(255,95,109,.75)';
+      ctx.shadowBlur = 6;
+    }
+    ctx.beginPath();
+    ctx.arc(cx, y, r, 0, Math.PI*2);
+    ctx.fillStyle = val==='g' ? '#34d67a' : val==='r' ? '#ff5f6d' : 'rgba(255,255,255,0.16)';
+    ctx.fill();
+    ctx.shadowColor='transparent'; ctx.shadowBlur=0;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.stroke();
+  });
+}
+function drawPenaltyGraphic(ctx, w, h, alpha, slide){
+  const boxW = Math.min(320, w*0.86), boxH = 100;
+  const x = (w-boxW)/2, y = h-boxH-16+slide;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.direction = 'ltr'; // مثل کادر بالا، جهت این یکی هم مستقل از زبان سایت قفله
+
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  roundRectPath(ctx, x, y, boxW, boxH, 16);
+  const bg = ctx.createLinearGradient(x,y,x,y+boxH);
+  bg.addColorStop(0,'rgba(16,24,46,0.9)'); bg.addColorStop(1,'rgba(6,10,22,0.9)');
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+  ctx.strokeStyle = 'rgba(56,225,255,0.4)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  roundRectPath(ctx, x, y, boxW, 3, 3);
+  ctx.fillStyle = 'rgba(56,225,255,0.85)'; ctx.fill();
+  // خط جداکننده‌ی عمودی وسط، بین دو تیم
+  ctx.beginPath();
+  ctx.moveTo(x+boxW/2, y+14); ctx.lineTo(x+boxW/2, y+boxH-10);
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth=1;
+  ctx.stroke();
+
+  ctx.font = '700 11px sans-serif';
+  ctx.fillStyle = '#fff';
+  ctx.textBaseline='middle';
+  // طبق خواسته، سمت تیم‌ها برعکسِ قبل شد: B سمت چپ، A سمت راست
+  ctx.textAlign='left';
+  ctx.fillText(clipText(ctx, MATCH.teamB, boxW*0.3), x+14, y+18);
+  ctx.textAlign='right';
+  ctx.fillText(clipText(ctx, MATCH.teamA, boxW*0.3), x+boxW-14, y+18);
+
+  // هر تیم: دو ردیفِ پنج‌تایی زیر هم (نه یک ردیف ۱۰تایی که به هم بچسبن)
+  const gap = 15, r = 5.5;
+  const leftX = x+20, rightX = x+boxW-20;
+  drawPenaltyRowCanvas(ctx, (MATCH.penB||[]).slice(0,5), leftX, y+42, 1, gap, r);
+  drawPenaltyRowCanvas(ctx, (MATCH.penB||[]).slice(5,10), leftX, y+66, 1, gap, r);
+  drawPenaltyRowCanvas(ctx, (MATCH.penA||[]).slice(0,5), rightX, y+42, -1, gap, r);
+  drawPenaltyRowCanvas(ctx, (MATCH.penA||[]).slice(5,10), rightX, y+66, -1, gap, r);
+  ctx.restore();
+}
+// تصویر را بدون کشیدگی داخل کادر پر می‌کند (اضافه‌ها از وسط بریده می‌شوند)
+function drawCover(ctx, src, sw, sh, dw, dh){
+  if(!sw || !sh) return;
+  const scale = Math.max(dw/sw, dh/sh);
+  const cw = dw/scale, ch = dh/scale;
+  ctx.drawImage(src, (sw-cw)/2, (sh-ch)/2, cw, ch, 0, 0, dw, dh);
+}
+function startDrawLoop(){
+  const video = document.getElementById('liveVideo');
+  const canvas = document.getElementById('liveCanvas');
+  liveCtx = canvas.getContext('2d');
+
+  function draw(){
+    if(!liveCtx || MATCH.status!=='live'){ drawLoopId=null; return; }
+    const w = canvas.width, h = canvas.height;
+
+    if(livePaused || !MATCH.cameraOn){
+      liveCtx.fillStyle = '#000';
+      liveCtx.fillRect(0,0,w,h);
+      // طبق خواسته: حین توقف/دوربین‌خاموش هیچ گرافیکی رو صفحه‌ی سیاه نباشه
+    } else {
+      liveCtx.save();
+      if(currentFacingMode==='user'){
+        // حالت آینه‌ای: فقط برای دوربین جلو، تا چپ/راست برای خود شخص طبیعی باشه
+        liveCtx.translate(w,0);
+        liveCtx.scale(-1,1);
+      }
+      try{ drawCover(liveCtx, video, video.videoWidth, video.videoHeight, w, h); }catch(e){}
+      liveCtx.restore();
+
+      if(!overlayStartedAt) overlayStartedAt = Date.now();
+      const t = Math.min(1,(Date.now()-overlayStartedAt)/450);
+      const eased = 1-Math.pow(1-t,3);
+      drawScoreGraphic(liveCtx, w, h, eased, (1-eased)*14);
+      if(MATCH.half==='p') drawPenaltyGraphic(liveCtx, w, h, eased, (1-eased)*14);
+    }
+    drawLoopId = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+let lastVideoAreaSig = null;
+function renderVideoArea(){
+  const isAdmin = canControlLive();
+  const badgeTxt = document.getElementById('liveBadgeTxt');
+  const placeholder = document.getElementById('videoPlaceholder');
+  const canvasEl = document.getElementById('liveCanvas');
+  const inline = document.getElementById('controlsInline');
+  const below = document.getElementById('controlsBelow');
+
+  const live = MATCH.status==='live';
+  badgeTxt.textContent = live ? (livePaused? tt('pausedLabel') : tt('liveLabel')) : tt('liveStreamLabel');
+
+  // دکمه‌ی تمام‌صفحه: برای همه (مدیر و عضو)، فقط وقتی لایو واقعاً در جریانه
+  const fsBtn = document.getElementById('fullscreenBtn');
+  if(fsBtn){
+    fsBtn.classList.toggle('hidden', !live);
+    fsBtn.title = tt('fullscreenBtn');
+    fsBtn.setAttribute('aria-label', tt('fullscreenBtn'));
+    if(!fsBtn.innerHTML) fsBtn.innerHTML = ICON_FULLSCREEN;
+  }
+
+  if(live && isAdmin && localStream){
+    canvasEl.style.display='block'; placeholder.style.display='none';
+  } else if(live && !isAdmin){
+    canvasEl.style.display='none'; placeholder.style.display='block';
+    placeholder.innerHTML = (livePaused ? tt('livePausedNote') : tt('liveRunningNote'))+'<br><span style="font-size:12px">'+tt('viewerNote')+'</span><br><br>'+camMicStatusLine();
+  } else {
+    canvasEl.style.display='none'; placeholder.style.display='block';
+    placeholder.textContent = MATCH.status==='ended' ? tt('endedNote') : tt('notStartedYet');
+  }
+
+  if(!isAdmin){
+    if(lastVideoAreaSig !== null){ inline.innerHTML=''; below.innerHTML=''; lastVideoAreaSig = null; }
+    return;
+  }
+
+  // دکمه‌های کنترل لایو رو فقط وقتی از نو می‌سازیم که وضعیت واقعاً عوض
+  // شده باشه (نه هر بار که این تابع صدا زده می‌شه، مثلاً با رفرش دوره‌ای
+  // هر ۲.۵ ثانیه) — وگرنه انیمیشن ورودشون هی از اول پخش می‌شه و حس پرش
+  // مداوم می‌ده.
+  const sig = [MATCH.status, livePaused, MATCH.cameraOn, MATCH.micOn, LANG, currentFacingMode, liveOrientation, liveQuality].join('|');
+  if(sig === lastVideoAreaSig) return;
+  lastVideoAreaSig = sig;
+
+  inline.innerHTML=''; below.innerHTML='';
+  if(MATCH.status!=='live'){
+    inline.appendChild(mkLiveBtn(
+      currentFacingMode==='user' ? tt('preSelectFront') : tt('preSelectBack'),
+      '', ICON_FLIP,
+      ()=>{ currentFacingMode = currentFacingMode==='user' ? 'environment' : 'user'; renderVideoArea(); },
+      false
+    ));
+    inline.appendChild(mkLiveBtn(
+      liveOrientation==='landscape' ? tt('preSelectLandscape') : tt('preSelectPortrait'),
+      '', liveOrientation==='landscape' ? ICON_LANDSCAPE : ICON_PORTRAIT,
+      ()=>{ liveOrientation = liveOrientation==='landscape' ? 'portrait' : 'landscape'; renderVideoArea(); },
+      false
+    ));
+    inline.appendChild(mkLiveBtn(tt('start'), 'start', ICON_PLAY, startLive)); // این یکی طبق خواسته، متنش می‌مونه
+
+    const qualityLabels = { high:tt('qualityHigh'), medium:tt('qualityMedium'), low:tt('qualityLow') };
+    below.appendChild(mkLiveBtn(
+      tt('qualityBtn')+': '+qualityLabels[liveQuality],
+      '', ICON_QUALITY,
+      ()=>{
+        const order = ['high','medium','low'];
+        liveQuality = order[(order.indexOf(liveQuality)+1) % order.length];
+        renderVideoArea();
+      },
+      false
+    ));
+  } else if(livePaused){
+    below.appendChild(mkLiveBtn(tt('resumeLive'), 'resume', ICON_PLAY, resumeLive, true));
+    below.appendChild(mkLiveBtn(tt('end'), 'end', ICON_STOP, endLive, true));
+  } else {
+    below.appendChild(mkLiveBtn(tt('pauseLive'), 'pause', ICON_PAUSE, pauseLive, true));
+    below.appendChild(mkLiveBtn(MATCH.cameraOn? tt('cameraOffBtn'):tt('cameraOnBtn'), MATCH.cameraOn?'':'off', ICON_CAMERA, toggleCamera, true));
+    below.appendChild(mkLiveBtn(tt('flipCameraBtn'), '', ICON_FLIP, flipCamera, true));
+    below.appendChild(mkLiveBtn(MATCH.micOn? tt('muteMicBtn'):tt('unmuteMicBtn'), MATCH.micOn?'':'off', MATCH.micOn?ICON_MIC:ICON_MIC_OFF, toggleMic, true));
+    below.appendChild(mkLiveBtn(tt('end'), 'end', ICON_STOP, endLive, true));
+  }
+}
+function camMicStatusLine(){
+  const cam = MATCH.cameraOn ? tt('camStatusOn') : tt('camStatusOff');
+  const mic = MATCH.micOn ? tt('micStatusOn') : tt('micStatusOff');
+  return cam + ' • ' + mic;
+}
+
+/* ---- تمام‌صفحه + چرخش خودکار جهت صفحه (برای همه، حتی اعضا؛ فقط تماشا) ---- */
+async function toggleLiveFullscreen(){
+  const wrap = document.getElementById('videoWrap');
+  if(!document.fullscreenElement){
+    try{ await wrap.requestFullscreen(); }catch(e){ toast(tt('toastFullscreenFailed')); return; }
+    try{
+      const canvas = document.getElementById('liveCanvas');
+      const landscape = canvas && canvas.width && canvas.height ? (canvas.width >= canvas.height) : (liveOrientation!=='portrait');
+      if(screen.orientation && screen.orientation.lock){
+        await screen.orientation.lock(landscape ? 'landscape' : 'portrait');
+      }
+    }catch(e){
+      // خیلی از مرورگرها (خصوصاً سافاری آیفون) قفل جهت رو پشتیبانی نمی‌کنن؛
+      // مشکلی نیست، فقط تمام‌صفحه بدون چرخش خودکار می‌مونه.
+    }
+  } else {
+    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+    await document.exitFullscreen();
+  }
+}
+document.addEventListener('fullscreenchange', ()=>{
+  const btn = document.getElementById('fullscreenBtn');
+  if(!btn) return;
+  const isFs = !!document.fullscreenElement;
+  btn.innerHTML = isFs ? ICON_FULLSCREEN_EXIT : ICON_FULLSCREEN;
+  if(!isFs){
+    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  }
+});
+
+/* ---- آیکون‌های دست‌طراحی‌شده (SVG ساده، نه استیکر/ایموجی) ---- */
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>';
+const ICON_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
+const ICON_FLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+const ICON_MIC_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M9 9v3a3 3 0 0 0 4.6 2.5M15 8.5V5a3 3 0 0 0-5.8-1.1"/><path d="M5 10a7 7 0 0 0 9.7 6.4M19 10a7 7 0 0 1-.6 2.9"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+const ICON_FULLSCREEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+const ICON_FULLSCREEN_EXIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4a2 2 0 0 1-2 2H3"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/><path d="M9 21v-4a2 2 0 0 0-2-2H3"/><path d="M15 21v-4a2 2 0 0 1 2-2h4"/></svg>';
+const ICON_LANDSCAPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/></svg>';
+const ICON_PORTRAIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/></svg>';
+const ICON_QUALITY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.6L21 9l-5 4.4L17.4 21 12 17.3 6.6 21 8 13.4 3 9l6.6-.4z"/></svg>';
+
+function mkLiveBtn(label, cls, icon, fn, iconOnly){
+  const b = document.createElement('button');
+  b.className = 'livebtn ' + cls + (iconOnly ? ' icon-only' : '');
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.innerHTML = icon + (iconOnly ? '' : '<span>'+label+'</span>');
+  b.onclick = fn;
+  return b;
+}
+// چون بلافاصله بعد از play() ممکنه videoWidth/videoHeight هنوز صفر باشه
+// (خصوصاً رو خیلی از مرورگرهای موبایل)، قبل از تنظیم ابعاد canvas واقعاً
+// صبر می‌کنیم تا این مقادیر آماده بشن — وگرنه فال‌بک ثابت اجرا می‌شه و
+// تصویر (چه افقی چه عمودی) کش میاد و فشرده به‌نظر می‌رسه.
+function waitForVideoMetadata(video, timeoutMs){
+  return new Promise(resolve=>{
+    if(video.videoWidth && video.videoHeight) return resolve();
+    const deadline = Date.now() + (timeoutMs||1500);
+    (function check(){
+      if((video.videoWidth && video.videoHeight) || Date.now()>deadline) return resolve();
+      requestAnimationFrame(check);
+    })();
+  });
+}
+async function startLive(){
+  await refreshAll();
+  if(!canControlLive() || MATCH.status==='live'){ renderLive(); toast(tt('toastLiveTaken')); return; }
+  try{
+    const q = QUALITY_PRESETS[liveQuality] || QUALITY_PRESETS.high;
+    // ابعاد را همیشه «ضلع بلند = width» می‌خواهیم؛ مرورگر گوشی خودش بر
+    // اساس طرز نگه‌داشتن گوشی می‌چرخاند. جهت خروجی را canvas تعیین می‌کند.
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode: currentFacingMode, width:{ideal:q.w}, height:{ideal:q.h} },
+      audio:true
+    });
+    const video = document.getElementById('liveVideo');
+    video.srcObject = localStream;
+    await video.play().catch(()=>{});
+    await waitForVideoMetadata(video);
+
+    const canvas = document.getElementById('liveCanvas');
+    // جهت فایل ضبط‌شده دقیقاً همان چیزی است که کاربر انتخاب کرده
+    canvas.width  = liveOrientation==='portrait' ? q.h : q.w;
+    canvas.height = liveOrientation==='portrait' ? q.w : q.h;
+
+    livePaused = false;
+    overlayStartedAt = null;
+    // نکته‌ی مهم: باید status رو قبل از شروع حلقه‌ی رسم روی 'live' بذاریم؛
+    // چون draw() همون اولین‌بار که صدا زده می‌شه status رو چک می‌کنه و اگه
+    // هنوز 'live' نباشه، بدون این‌که حتی یه فریم بکشه کاملاً متوقف می‌شه و
+    // دیگه هیچ‌وقت دوباره شروع نمی‌کنه (همون باگ صفحه‌ی سیاه).
+    MATCH.status='live'; MATCH.cameraOn=true; MATCH.micOn=true; MATCH.startedAt=Date.now();
+    startDrawLoop();
+
+    const canvasStream = canvas.captureStream(30);
+    localStream.getAudioTracks().forEach(t=> canvasStream.addTrack(t));
+
+    recordedChunks = [];
+    try{
+      // نکته‌ی فنی مهم: کیفیت ضبط باید همین الان، موقع ساخته‌شدن ضبط‌کننده،
+      // تعیین بشه — بعد از پایان لایو دیگه نمی‌شه کیفیتِ فایلِ ازقبل
+      // ضبط‌شده رو عوض کرد مگه با ترنسکد سنگین که تو مرورگر عملی نیست.
+      // برای همین گزینه‌ی کیفیت رو گذاشتیم قبل از شروع، نه موقع پایان.
+      mediaRecorder = new MediaRecorder(canvasStream, { videoBitsPerSecond: q.bitrate });
+      mediaRecorder.ondataavailable = (e)=>{ if(e.data.size>0) recordedChunks.push(e.data); };
+      mediaRecorder.start();
+    }catch(e){
+      try{
+        mediaRecorder = new MediaRecorder(canvasStream);
+        mediaRecorder.ondataavailable = (e2)=>{ if(e2.data.size>0) recordedChunks.push(e2.data); };
+        mediaRecorder.start();
+      }catch(e2){ mediaRecorder=null; }
+    }
+
+    MATCH.broadcasterId = session.id;
+    if(!(await saveMatch())){
+      // سرور اجازه نداد (مثلاً مدیر دیگری هم‌زمان شروع کرد)
+      liveCtx = null;
+      if(mediaRecorder && mediaRecorder.state!=='inactive') mediaRecorder.stop();
+      localStream.getTracks().forEach(t=>t.stop()); localStream=null;
+      await refreshAll(); renderLive();
+      toast(tt('toastLiveTaken'));
+      return;
+    }
+    renderLive();
+    toast(tt('toastLiveStarted'));
+  }catch(err){
+    toast(tt('toastCameraDenied'));
+  }
+}
+function pauseLive(){
+  if(!mediaRecorder) return;
+  livePaused = true;
+  if(mediaRecorder.state==='recording'){ try{ mediaRecorder.pause(); }catch(e){} }
+  if(localStream) localStream.getAudioTracks().forEach(t=> t.enabled=false);
+  renderLive();
+  toast(tt('toastLivePaused'));
+}
+function resumeLive(){
+  livePaused = false;
+  overlayStartedAt = null; // گرافیک‌ها دوباره با افکت ورود ظاهر بشن
+  if(mediaRecorder && mediaRecorder.state==='paused'){ try{ mediaRecorder.resume(); }catch(e){} }
+  if(localStream) localStream.getAudioTracks().forEach(t=> t.enabled = MATCH.micOn);
+  renderLive();
+  toast(tt('toastLiveResumed'));
+}
+function toggleCamera(){
+  if(!localStream) return;
+  MATCH.cameraOn = !MATCH.cameraOn;
+  localStream.getVideoTracks().forEach(tr=> tr.enabled = MATCH.cameraOn);
+  if(MATCH.cameraOn) overlayStartedAt = null;
+  saveMatch(); renderLive();
+  toast(MATCH.cameraOn ? tt('toastCameraOn') : tt('toastCameraOff'));
+}
+function toggleMic(){
+  if(!localStream) return;
+  MATCH.micOn = !MATCH.micOn;
+  localStream.getAudioTracks().forEach(tr=> tr.enabled = MATCH.micOn);
+  saveMatch(); renderLive();
+  toast(MATCH.micOn ? tt('toastMicOn') : tt('toastMicOff'));
+}
+async function flipCamera(){
+  if(!localStream) return;
+  const newFacing = currentFacingMode==='user' ? 'environment' : 'user';
+  const audioTracks = localStream.getAudioTracks();
+  // نکته‌ی مهم: باید دوربین قبلی رو کامل ببندیم *قبل* از درخواست دوربین
+  // جدید — رو خیلی از گوشی‌های اندروید اگه هر دو دوربین هم‌زمان باز
+  // بمونن، مرورگر همون دوربین قبلی رو برمی‌گردونه و سوییچ اتفاق نمی‌افته.
+  localStream.getVideoTracks().forEach(t=>t.stop());
+  const video = document.getElementById('liveVideo');
+  try{
+    // exact (نه یه مقدار ساده) چون رو خیلی از گوشی‌ها مرورگر با پیشنهاد
+    // ساده همون دوربین قبلی رو نگه می‌داره و سوییچ واقعاً اتفاق نمی‌افته.
+    const newStream = await navigator.mediaDevices.getUserMedia({ video:{facingMode:{exact:newFacing}, width:{ideal:(QUALITY_PRESETS[liveQuality]||QUALITY_PRESETS.high).w}, height:{ideal:(QUALITY_PRESETS[liveQuality]||QUALITY_PRESETS.high).h}}, audio:false });
+    currentFacingMode = newFacing;
+    localStream = new MediaStream([...newStream.getVideoTracks(), ...audioTracks]);
+    video.srcObject = localStream;
+    await video.play().catch(()=>{});
+    await waitForVideoMetadata(video);
+    // ضبط اصلاً قطع نمی‌شه چون استریمِ ضبط‌شونده (خروجی canvas) عوض نشده
+    toast(tt('toastCameraFlipped'));
+  }catch(e){
+    // اگه سوییچ شکست خورد (مثلاً گوشی دوربین دوم نداره)، سعی کن به همون
+    // دوربین قبلی برگردی که کار کاملاً از کار نیفته.
+    try{
+      const fallback = await navigator.mediaDevices.getUserMedia({ video:{facingMode:{exact:currentFacingMode}}, audio:false });
+      localStream = new MediaStream([...fallback.getVideoTracks(), ...audioTracks]);
+      video.srcObject = localStream;
+      await video.play().catch(()=>{});
+      await waitForVideoMetadata(video);
+    }catch(e2){}
+    toast(tt('toastCameraSwitchFailed'));
+  }
+}
+async function endLive(){
+  if(!canControlLive()) return;
+  const startedAt = MATCH.startedAt || Date.now();
+  const durationSec = Math.round((Date.now()-startedAt)/1000);
+
+  let thumbnail = null;
+  try{
+    const canvas = document.getElementById('liveCanvas');
+    const tCanvas = document.createElement('canvas');
+    tCanvas.width = 160; tCanvas.height = 100;
+    drawCover(tCanvas.getContext('2d'), canvas, canvas.width, canvas.height, 160, 100);
+    thumbnail = tCanvas.toDataURL('image/jpeg',0.6);
+  }catch(e){}
+
+  liveCtx = null; // حلقه‌ی رسم رو متوقف می‌کنه (چک MATCH.status هم همین کارو می‌کنه)
+  if(mediaRecorder && mediaRecorder.state!=='inactive'){ try{ mediaRecorder.stop(); }catch(e){} }
+  if(localStream){ localStream.getTracks().forEach(tr=>tr.stop()); localStream=null; }
+  livePaused = false;
+
+  const item = {
+    id: 'h_'+Date.now(),
+    teamA: MATCH.teamA, teamB: MATCH.teamB,
+    goalsA: MATCH.goalsA, goalsB: MATCH.goalsB,
+    dateMs: Date.now(), duration: durationSec, thumbnail
+  };
+  HISTORY.unshift(item);
+  await saveHistory();
+
+  MATCH.status='ended'; MATCH.cameraOn=false; MATCH.micOn=false; MATCH.startedAt=null;
+  await saveMatch();
+  renderLive();
+  toast(tt('toastLiveEnded'));
+
+  setTimeout(()=>{
+    if(recordedChunks.length){
+      const blob = new Blob(recordedChunks, {type:'video/webm'});
+      RECORDING_BLOBS[item.id] = URL.createObjectURL(blob);
+      renderHistory();
+      toast(tt('toastRecordingReady'));
+    }
+  }, 300);
+}
+function renderHistory(){
+  const list = document.getElementById('histList');
+  list.innerHTML='';
+  if(!HISTORY.length){ list.innerHTML = '<div class="empty-note glass">'+tt('noHistory')+'</div>'; return; }
+  const locale = LANG==='fa' ? 'fa-IR' : 'en-US';
+  HISTORY.forEach(item=>{
+    const card = document.createElement('div');
+    card.className = 'hist-card glass';
+    const thumb = document.createElement('div');
+    thumb.className = 'hist-thumb';
+    if(item.thumbnail){ thumb.style.backgroundImage = "url("+item.thumbnail+")"; }
+    else thumb.textContent = tt('noImage');
+    thumb.onclick = ()=> watchHistoryVideo(item.id);
+    const info = document.createElement('div');
+    info.className='hist-info';
+    const mm = String(Math.floor(item.duration/60)).padStart(2,'0');
+    const ss = String(item.duration%60).padStart(2,'0');
+    const d = new Date(item.dateMs || Date.now());
+    const dateStr = d.toLocaleDateString(locale);
+    const timeStr = d.toLocaleTimeString(locale, {hour:'2-digit',minute:'2-digit'});
+    info.innerHTML = '<b>'+escH(item.teamA)+' '+Number(item.goalsA)+' - '+Number(item.goalsB)+' '+escH(item.teamB)+'</b><br>'+dateStr+' • '+timeStr+' • '+tt('durationLbl')+' '+mm+':'+ss;
+
+    const actions = document.createElement('div');
+    actions.className = 'hist-actions';
+
+    const watchBtn = document.createElement('button');
+    watchBtn.className='playbtn'; watchBtn.textContent='▶'; watchBtn.title=tt('watchBtn');
+    watchBtn.onclick = ()=> watchHistoryVideo(item.id);
+    actions.appendChild(watchBtn);
+
+    const dlBtn = document.createElement('button');
+    dlBtn.className='playbtn'; dlBtn.textContent='⬇'; dlBtn.title=tt('downloadBtn');
+    dlBtn.onclick = ()=> downloadHistoryVideo(item.id);
+    actions.appendChild(dlBtn);
+
+    if(session.isAdmin){
+      const delBtn = document.createElement('button');
+      delBtn.className='playbtn danger'; delBtn.textContent='🗑'; delBtn.title=tt('delete');
+      delBtn.onclick = ()=> deleteHistoryItem(item.id);
+      actions.appendChild(delBtn);
+    }
+
+    card.appendChild(thumb); card.appendChild(info); card.appendChild(actions);
+    list.appendChild(card);
+  });
+}
+function watchHistoryVideo(id){
+  const url = RECORDING_BLOBS[id];
+  if(!url){ toast(tt('toastVideoOnlyLocal')); return; }
+  const ov = document.getElementById('videoModalOverlay');
+  ov.innerHTML =
+    '<div class="modal-box video-modal-box glass">'+
+      '<div class="lbl" style="text-align:center;margin-bottom:12px;">'+tt('watchVideoTitle')+'</div>'+
+      '<video src="'+url+'" controls autoplay playsinline></video>'+
+      '<button class="auth-btn video-modal-close" onclick="closeVideoModal()">'+tt('closeBtn')+'</button>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeVideoModal(); };
+}
+function closeVideoModal(){
+  const ov = document.getElementById('videoModalOverlay');
+  const video = ov.querySelector('video');
+  if(video) video.pause();
+  ov.classList.add('hidden');
+  ov.innerHTML='';
+  anyModalOpen = false;
+}
+function downloadHistoryVideo(id){
+  const url = RECORDING_BLOBS[id];
+  if(!url){ toast(tt('toastVideoOnlyLocal')); return; }
+  const item = HISTORY.find(h=>h.id===id);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (item ? (item.teamA+'_vs_'+item.teamB+'_'+item.dateMs) : 'match') + '.webm';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+async function deleteHistoryItem(id){
+  if(!session.isAdmin) return;
+  if(!confirm(tt('confirmDeleteVideo'))) return;
+  HISTORY = HISTORY.filter(h=>h.id!==id);
+  delete RECORDING_BLOBS[id];
+  await saveHistory();
+  renderHistory();
+  toast(tt('toastVideoDeleted'));
+}
+
+/* ============ OWNER: password key panel ============ */
+async function openOwnerPanel(){
+  if(!session.isOwner) return;
+  const ov = document.getElementById('ownerPanelOverlay');
+  ov.innerHTML =
+    '<div class="modal-box post-view-box glass">'+
+      '<div class="lbl" style="text-align:center;margin-bottom:14px;">'+tt('ownerPanelTitle')+'</div>'+
+      '<button class="auth-btn" style="width:100%;margin-bottom:14px;color:#ff8f97;" onclick="clearPendingSignups()">'+tt('clearListBtn')+'</button>'+
+      '<div id="ownerUsersList">'+tt('loadingText')+'</div>'+
+      '<button class="auth-btn video-modal-close" onclick="closeOwnerPanel()">'+tt('closeBtn')+'</button>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeOwnerPanel(); };
+  try{
+    const res = await authFetch('/api/owner/pending-signups');
+    const data = await res.json();
+    renderOwnerUsersList((data && data.pending) || []);
+  }catch(e){
+    const wrap = document.getElementById('ownerUsersList');
+    if(wrap) wrap.innerHTML = '<div class="empty-note">'+tt('ownerLoadError')+'</div>';
+  }
+}
+async function clearPendingSignups(){
+  if(!confirm(tt('confirmClearList'))) return;
+  try{
+    await authFetch('/api/owner/pending-signups', { method:'DELETE' });
+    const wrap = document.getElementById('ownerUsersList');
+    if(wrap) wrap.innerHTML = '<div class="empty-note">'+tt('ownerNoUsers')+'</div>';
+    toast(tt('toastListCleared'));
+  }catch(e){
+    toast(tt('ownerLoadError'));
+  }
+}
+function renderOwnerUsersList(list){
+  const wrap = document.getElementById('ownerUsersList');
+  if(!wrap) return;
+  if(!list.length){ wrap.innerHTML = '<div class="empty-note">'+tt('ownerNoUsers')+'</div>'; return; }
+  const locale = LANG==='fa' ? 'fa-IR' : 'en-US';
+  wrap.innerHTML = '';
+  list.forEach(p=>{
+    const row = document.createElement('div');
+    row.className = 'set-item';
+    const fullName = (p.firstName||'')+' '+(p.lastName||'');
+    const roleTxt = p.purpose==='reset' ? tt('resetRequest') : (p.role==='admin' ? tt('signupAsAdmin') : tt('signupAsMember'));
+    let linksHtml = '';
+    if(p.telegram){
+      linksHtml += '<div class="sub">'+tt('deliveryTelegram')+': '+escH(p.telegram.firstName||'—')+(p.telegram.username?' @'+escH(p.telegram.username):'')+'</div>';
+    }
+    if(p.bale){
+      linksHtml += '<div class="sub">'+tt('deliveryBale')+': '+escH(p.bale.firstName||'—')+(p.bale.username?' @'+escH(p.bale.username):'')+'</div>';
+    }
+    if(p.rubika){
+      linksHtml += '<div class="sub">'+tt('deliveryRubika')+': '+escH(p.rubika.firstName||'—')+(p.rubika.username?' @'+escH(p.rubika.username):'')+'</div>';
+    }
+    row.innerHTML =
+      '<div>'+
+        '<div class="lbl">'+escH(fullName.trim()||'—')+' <span class="dim">@'+escH(p.username||'')+'</span></div>'+
+        '<div class="sub" style="direction:ltr;text-align:end;">'+escH(p.phone)+'</div>'+
+        '<div class="sub">'+roleTxt+' • '+new Date(p.createdAt).toLocaleString(locale)+'</div>'+
+        linksHtml+
+      '</div>'+
+      '<div class="profile-menu-chevron">›</div>';
+    row.onclick = ()=> generateCodeForPhone(p.phone, fullName.trim());
+    wrap.appendChild(row);
+  });
+}
+async function generateCodeForPhone(phone, name){
+  const wrap = document.getElementById('ownerUsersList');
+  if(!wrap) return;
+  wrap.innerHTML = tt('loadingText');
+  try{
+    const res = await authFetch('/api/owner/generate-code', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ phone })
+    });
+    const data = await res.json();
+    if(!data.ok){ wrap.innerHTML = '<div class="empty-note">'+(data.message||tt('ownerLoadError'))+'</div>'; return; }
+    wrap.innerHTML =
+      '<div style="text-align:center;">'+
+        '<div class="sub" style="margin-bottom:10px;">'+escH(name||'')+' • <span style="direction:ltr;display:inline-block;">'+escH(phone)+'</span></div>'+
+        '<div style="font-size:36px;font-weight:800;letter-spacing:8px;direction:ltr;margin:10px 0 16px;">'+data.code+'</div>'+
+        '<div class="dim" style="font-size:12px;margin-bottom:16px;">'+tt('codeGeneratedHint')+'</div>'+
+        '<button class="auth-btn" onclick="openOwnerPanel()">'+tt('backBtn')+'</button>'+
+      '</div>';
+  }catch(e){
+    wrap.innerHTML = '<div class="empty-note">'+tt('ownerLoadError')+'</div>';
+  }
+}
+function closeOwnerPanel(){
+  const ov = document.getElementById('ownerPanelOverlay');
+  ov.classList.add('hidden');
+  ov.innerHTML='';
+  anyModalOpen = false;
+}
+
+/* ============ OWNER: admin one-time passwords panel ============ */
+async function openAdminCodesPanel(){
+  if(!session.isOwner) return;
+  const ov = document.getElementById('ownerPanelOverlay');
+  ov.innerHTML =
+    '<div class="modal-box post-view-box glass">'+
+      '<div class="lbl" style="text-align:center;margin-bottom:14px;">'+tt('adminCodesTitle')+'</div>'+
+      '<div class="field"><label>'+tt('customCodeLabel')+'</label><input id="customAdminCodeInput" placeholder="'+tt('customCodePlaceholder')+'"></div>'+
+      '<button class="form-submit" style="margin-bottom:14px;" onclick="createAdminCode()">'+tt('createAdminCodeBtn')+'</button>'+
+      '<div id="adminCodesList">'+tt('loadingText')+'</div>'+
+      '<button class="auth-btn video-modal-close" onclick="closeOwnerPanel()">'+tt('closeBtn')+'</button>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeOwnerPanel(); };
+  await loadAdminCodesList();
+}
+async function loadAdminCodesList(){
+  const wrap = document.getElementById('adminCodesList');
+  if(!wrap) return;
+  try{
+    const res = await authFetch('/api/owner/admin-codes');
+    const data = await res.json();
+    const codes = (data && data.codes) || [];
+    if(!codes.length){ wrap.innerHTML = '<div class="empty-note">'+tt('noAdminCodes')+'</div>'; return; }
+    const locale = LANG==='fa' ? 'fa-IR' : 'en-US';
+    wrap.innerHTML = codes.map(c=>{
+      let status;
+      if(c.usedBy){
+        const fullName = ((c.usedBy.firstName||'')+' '+(c.usedBy.lastName||'')).trim();
+        status = '<span style="color:#ff9f43;">'+tt('usedLabel')+'</span> — '+
+          escH(fullName||'—')+' <span class="dim">@'+escH(c.usedBy.username)+'</span><br>'+
+          '<span style="direction:ltr;display:inline-block;">'+escH(c.usedBy.phone)+'</span> • '+new Date(c.usedBy.at).toLocaleString(locale);
+      } else {
+        status = '<span style="color:#34d67a;">'+tt('unusedLabel')+'</span>';
+      }
+      return '<div class="set-item" style="cursor:default;"><div><div class="lbl" style="direction:ltr;text-align:end;">'+escH(c.code)+'</div><div class="sub">'+status+'</div></div></div>';
+    }).join('');
+  }catch(e){
+    wrap.innerHTML = '<div class="empty-note">'+tt('ownerLoadError')+'</div>';
+  }
+}
+async function createAdminCode(){
+  const input = document.getElementById('customAdminCodeInput');
+  const code = input ? cleanText(input.value) : '';
+  try{
+    const res = await authFetch('/api/owner/admin-codes', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ code: code || undefined })
+    });
+    const data = await res.json();
+    if(!data || !data.ok){ toast((data && data.message) || tt('ownerLoadError')); return; }
+    toast(tt('adminCodeCreated')+': '+data.code);
+    if(input) input.value = '';
+    await loadAdminCodesList();
+  }catch(e){
+    toast(tt('ownerLoadError'));
+  }
+}
+
+/* ============ Public: admins list (visible to everyone) ============ */
+async function openAdminsListPanel(){
+  const ov = document.getElementById('ownerPanelOverlay');
+  ov.innerHTML =
+    '<div class="modal-box post-view-box glass">'+
+      '<div class="lbl" style="text-align:center;margin-bottom:14px;">'+tt('adminsListTitle')+'</div>'+
+      '<div id="adminsListBody">'+tt('loadingText')+'</div>'+
+      '<button class="auth-btn video-modal-close" onclick="closeOwnerPanel()">'+tt('closeBtn')+'</button>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeOwnerPanel(); };
+  try{
+    const res = await fetch('/api/public/admins');
+    const data = await res.json();
+    const list = (data && data.admins) || [];
+    const wrap = document.getElementById('adminsListBody');
+    if(!wrap) return;
+    if(!list.length){ wrap.innerHTML = '<div class="empty-note">'+tt('noAdminsYet')+'</div>'; return; }
+    wrap.innerHTML = list.map(a=>{
+      const av = a.avatarUrl ? '<img src="'+a.avatarUrl+'">' : escH((a.firstName||a.username||'?').slice(0,1).toUpperCase());
+      const roleTxt = a.role==='owner' ? tt('owner') : tt('admin');
+      return '<div class="user-row">'+
+        '<div class="user-row-avatar">'+av+'</div>'+
+        '<div style="flex:1;">'+
+          '<div class="lbl">'+escH(a.firstName||'')+' '+escH(a.lastName||'')+' <span class="dim">@'+escH(a.username)+'</span></div>'+
+          '<div class="sub"><span class="online-dot'+(a.online?' online':'')+'"></span>'+(a.online?tt('onlineLabel'):tt('offlineLabel'))+' • '+roleTxt+'</div>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+  }catch(e){
+    const wrap = document.getElementById('adminsListBody');
+    if(wrap) wrap.innerHTML = '<div class="empty-note">'+tt('ownerLoadError')+'</div>';
+  }
+}
+
+/* ============ OWNER: manage members / manage admins ============ */
+async function openManagePanel(role){
+  if(!session.isOwner) return;
+  const ov = document.getElementById('ownerPanelOverlay');
+  const title = role==='admin' ? tt('manageAdminsTitle') : tt('manageMembersTitle');
+  ov.innerHTML =
+    '<div class="modal-box post-view-box glass">'+
+      '<div class="lbl" style="text-align:center;margin-bottom:14px;">'+title+'</div>'+
+      '<div id="manageListBody">'+tt('loadingText')+'</div>'+
+      '<button class="auth-btn video-modal-close" onclick="closeOwnerPanel()">'+tt('closeBtn')+'</button>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeOwnerPanel(); };
+  await loadManageList(role);
+}
+async function loadManageList(role){
+  const wrap = document.getElementById('manageListBody');
+  if(!wrap) return;
+  try{
+    const res = await authFetch('/api/owner/accounts?role='+encodeURIComponent(role));
+    const data = await res.json();
+    const list = (data && data.accounts) || [];
+    if(!list.length){ wrap.innerHTML = '<div class="empty-note">'+tt('noMembersYet')+'</div>'; return; }
+    const locale = LANG==='fa' ? 'fa-IR' : 'en-US';
+    wrap.innerHTML = list.map((a,idx)=>{
+      const av = a.avatarUrl ? '<img src="'+a.avatarUrl+'">' : escH((a.firstName||a.username||'?').slice(0,1).toUpperCase());
+      const rowId = 'mrow'+idx;
+      const bannedTag = a.banned ? ' <span style="color:#ff6b76;">('+tt('bannedTag')+')</span>' : '';
+      let actions = '<button class="chip-btn" onclick="doOwnerAction(\''+a.phone+'\',\''+(a.banned?'unban':'ban')+'\',\''+role+'\')">'+(a.banned?tt('unbanBtn'):tt('banBtn'))+'</button>';
+      if(role==='member'){
+        actions += '<button class="chip-btn" onclick="doOwnerAction(\''+a.phone+'\',\'promote\',\''+role+'\')">'+tt('promoteBtn')+'</button>';
+      } else {
+        actions += '<button class="chip-btn" onclick="doOwnerAction(\''+a.phone+'\',\'demote\',\''+role+'\')">'+tt('demoteBtn')+'</button>';
+      }
+      return '<div>'+
+        '<div class="user-row">'+
+          '<div class="user-row-avatar" style="cursor:pointer;" onclick="openUserDetails(\''+a.phone+'\')">'+av+'</div>'+
+          '<div style="flex:1;cursor:pointer;" onclick="openUserDetails(\''+a.phone+'\')">'+
+            '<div class="lbl">'+escH(a.firstName||'')+' '+escH(a.lastName||'')+' <span class="dim">@'+escH(a.username)+'</span>'+bannedTag+'</div>'+
+            '<div class="sub" style="direction:ltr;text-align:end;">'+escH(a.phone)+'</div>'+
+            '<div class="sub"><span class="online-dot'+(a.online?' online':'')+'"></span>'+(a.online?tt('onlineLabel'):tt('offlineLabel'))+'</div>'+
+          '</div>'+
+          '<button class="user-row-actions-btn" onclick="event.stopPropagation();document.getElementById(\''+rowId+'\').classList.toggle(\'hidden\')">⋮</button>'+
+        '</div>'+
+        '<div class="user-row-actions hidden" id="'+rowId+'">'+actions+'</div>'+
+      '</div>';
+    }).join('');
+  }catch(e){
+    wrap.innerHTML = '<div class="empty-note">'+tt('ownerLoadError')+'</div>';
+  }
+}
+async function doOwnerAction(phone, action, role){
+  try{
+    const res = await authFetch('/api/owner/accounts/'+encodeURIComponent(phone)+'/action', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ action })
+    });
+    const data = await res.json();
+    if(!data || !data.ok){ toast((data && data.message) || tt('ownerLoadError')); return; }
+    const toastMap = { ban:'toastUserBanned', unban:'toastUserUnbanned', promote:'toastUserPromoted', demote:'toastUserDemoted' };
+    toast(tt(toastMap[action]));
+    // اگه ترفیع/تنزل بود، فرد از این لیست به لیست دیگه منتقل می‌شه؛ همین
+    // پنل رو دوباره بارگذاری کن (لیست همون role که الان بازه).
+    await loadManageList((action==='promote') ? 'member' : (action==='demote') ? 'admin' : role);
+  }catch(e){
+    toast(tt('ownerLoadError'));
+  }
+}
+
+// یه توضیح ساده و خوانا از User-Agent مرورگر بساز (بدون کتابخونه‌ی جانبی).
+function summarizeDevice(ua){
+  if(!ua) return tt('unknownDevice');
+  let os = '';
+  if(/Windows/i.test(ua)) os = 'Windows';
+  else if(/iPhone|iPad|iOS/i.test(ua)) os = 'iOS';
+  else if(/Android/i.test(ua)) os = 'Android';
+  else if(/Mac OS/i.test(ua)) os = 'Mac';
+  else if(/Linux/i.test(ua)) os = 'Linux';
+  let browser = '';
+  if(/Edg\//i.test(ua)) browser = 'Edge';
+  else if(/Chrome\//i.test(ua)) browser = 'Chrome';
+  else if(/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if(/Safari\//i.test(ua)) browser = 'Safari';
+  const parts = [os, browser].filter(Boolean);
+  return parts.length ? parts.join(' • ') : tt('unknownDevice');
+}
+async function openUserDetails(phone){
+  if(!session.isOwner) return;
+  const ov = document.getElementById('ownerPanelOverlay');
+  ov.innerHTML =
+    '<div class="modal-box post-view-box glass">'+
+      '<div class="lbl" style="text-align:center;margin-bottom:14px;">'+tt('userDetailsTitle')+'</div>'+
+      '<div id="userDetailsBody">'+tt('loadingText')+'</div>'+
+      '<button class="auth-btn video-modal-close" onclick="closeOwnerPanel()">'+tt('closeBtn')+'</button>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeOwnerPanel(); };
+  const wrap = document.getElementById('userDetailsBody');
+  try{
+    const res = await authFetch('/api/owner/accounts/'+encodeURIComponent(phone)+'/details');
+    const data = await res.json();
+    if(!data || !data.ok){ wrap.innerHTML = '<div class="empty-note">'+(data && data.message || tt('ownerLoadError'))+'</div>'; return; }
+    const locale = LANG==='fa' ? 'fa-IR' : 'en-US';
+    const a = data.account;
+
+    let html = '<div style="text-align:center;margin-bottom:16px;">'+
+      '<div class="lbl">'+escH(a.firstName||'')+' '+escH(a.lastName||'')+' — @'+escH(a.username)+'</div>'+
+      '<div class="sub" style="direction:ltr;">'+escH(a.phone)+'</div>'+
+    '</div>';
+
+    html += '<div class="lbl" style="font-size:13px;margin:10px 0 6px;">'+tt('deviceHistoryTitle')+'</div>';
+    if(!data.loginHistory.length){ html += '<div class="empty-note">'+tt('noHistoryYet')+'</div>'; }
+    else{
+      html += data.loginHistory.map(h=>{
+        const actionTxt = h.action==='signup' ? tt('loginActionSignup') : tt('loginActionLogin');
+        return '<div class="set-item" style="cursor:default;"><div>'+
+          '<div class="lbl">'+actionTxt+' • '+new Date(h.at).toLocaleString(locale)+'</div>'+
+          '<div class="sub" style="direction:ltr;">'+tt('ipLabel')+': '+escH(h.ip||'—')+'</div>'+
+          '<div class="sub">'+tt('deviceLabel')+': '+escH(summarizeDevice(h.userAgent))+'</div>'+
+        '</div></div>';
+      }).join('');
+    }
+
+    html += '<div class="lbl" style="font-size:13px;margin:14px 0 6px;">'+tt('usernameHistoryTitle')+'</div>';
+    if(!data.usernameHistory.length){ html += '<div class="empty-note">'+tt('noHistoryYet')+'</div>'; }
+    else{
+      html += data.usernameHistory.map(h=>
+        '<div class="set-item" style="cursor:default;"><div><div class="lbl">@'+escH(h.old)+' → @'+escH(h.new)+'</div>'+
+        '<div class="sub">'+new Date(h.at).toLocaleString(locale)+'</div></div></div>'
+      ).join('');
+    }
+
+    html += '<div class="lbl" style="font-size:13px;margin:14px 0 6px;">'+tt('nameHistoryTitle')+'</div>';
+    if(!data.nameHistory.length){ html += '<div class="empty-note">'+tt('noHistoryYet')+'</div>'; }
+    else{
+      html += data.nameHistory.map(h=>
+        '<div class="set-item" style="cursor:default;"><div><div class="lbl">'+escH(h.oldFirst)+' '+escH(h.oldLast)+' → '+escH(h.newFirst)+' '+escH(h.newLast)+'</div>'+
+        '<div class="sub">'+new Date(h.at).toLocaleString(locale)+'</div></div></div>'
+      ).join('');
+    }
+
+    html += '<div class="lbl" style="font-size:13px;margin:14px 0 6px;">'+tt('avatarHistoryTitle')+'</div>';
+    if(!data.avatarHistory.length){ html += '<div class="empty-note">'+tt('noHistoryYet')+'</div>'; }
+    else{
+      html += data.avatarHistory.map(h=>
+        '<div class="set-item" style="cursor:default;"><div><div class="lbl">'+(h.action==='removed'?tt('avatarRemovedEvent'):tt('avatarChangedEvent'))+'</div>'+
+        '<div class="sub">'+new Date(h.at).toLocaleString(locale)+'</div></div></div>'
+      ).join('');
+    }
+
+    wrap.innerHTML = html;
+  }catch(e){
+    wrap.innerHTML = '<div class="empty-note">'+tt('ownerLoadError')+'</div>';
+  }
+}
+
+/* ============ SETTINGS ============ */
+/* ============ PROFILE / AUTH ============ */
+let authMode = null;
+let pendingSignup = null;
+let signupRole = 'member'; // 'member' | 'admin' — با دو دکمه‌ی بالای فرم ثبت‌نام انتخاب می‌شود
+let otpDeliveryMethod = null; // 'bale' | 'rubika' | 'owner' — تا انتخاب نشده null است (تلگرام به‌خاطر محدودیت‌های ایران حذف شد)
+let otpStage = 'choose'; // 'choose' -> لیست روش‌ها، 'entry' -> باکس‌های کد
+let otpCountdownInterval = null;
+const BOT_DEEP_LINKS = {
+  bale: 'https://ble.ir/SMS_machdaybot',
+  rubika: 'https://rubika.ir/SMS_machdaybot',
+};
+let pendingOtp = null;
+
+/*
+ * OTP VIA TELEGRAM BOT
+ * This HTML file calls a server endpoint (server.js in this project) that
+ * sends the OTP through the site's Telegram bot instead of SMS.
+ *
+ * The backend exposes:
+ *   POST /api/otp/send   { phone: "+989xxxxxxxxx" }
+ *   POST /api/otp/verify { phone: "+989xxxxxxxxx", code: "123456" }
+ *
+ * /api/otp/send only succeeds if the phone number was previously linked to a
+ * Telegram chat (the user started the bot and shared their contact there).
+ * It generates a 6-digit code, stores it server-side with an expiry, and
+ * sends it as a Telegram message to that chat.
+ * /api/otp/verify validates the code, expiration and attempt limits.
+ */
+const OTP_API = {
+  send: '/api/otp/send',
+  sendBale: '/api/otp/send-bale',
+  sendRubika: '/api/otp/send-rubika',
+  verify: '/api/otp/verify'
+};
+
+async function requestOtpFromServer(phone, endpoint){
+  try{
+    const res = await fetch(endpoint || OTP_API.send, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({phone})
+    });
+    let data = {};
+    try{ data = await res.json(); }catch(e){}
+    if(!res.ok || data.ok === false){
+      return {ok:false, message:data.message || 'OTP could not be sent.'};
+    }
+    return {ok:true};
+  }catch(e){
+    return {ok:false, message:'SMS service is unavailable.'};
+  }
+}
+
+async function verifyOtpOnServer(phone, code){
+  try{
+    const res = await fetch(OTP_API.verify, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({phone, code})
+    });
+    let data = {};
+    try{ data = await res.json(); }catch(e){}
+    if(!res.ok || data.ok !== true){
+      return {ok:false, message:data.message || 'The verification code is incorrect or expired.'};
+    }
+    return {ok:true, otpToken:data.otpToken};
+  }catch(e){
+    return {ok:false, message:'SMS verification service is unavailable.'};
+  }
+}
+
+function renderProfile(){
+  const hero = document.getElementById('profileHero');
+  const devicesPanel = document.getElementById('devicesPanel');
+  const menuPanel = document.getElementById('profileMenuPanel');
+  if(session.username){
+    const avatarInner = session.avatarUrl ? '<img src="'+session.avatarUrl+'">' : session.username.slice(0,1).toUpperCase();
+    const fullName = ((session.firstName||'')+' '+(session.lastName||'')).trim();
+    hero.innerHTML =
+      '<div class="avatar-circle">'+avatarInner+'</div>'+
+      (fullName ? '<div style="font-weight:700;font-size:16px;margin-top:8px;">'+escH(fullName)+'</div>' : '')+
+      '<div class="dim" style="font-size:13px;margin-top:2px;">@'+escH(session.username)+'</div>'+
+      '<div class="dim" style="font-size:12px;margin-top:4px;">'+(session.isOwner?tt('owner'):(session.isAdmin?tt('admin'):tt('user')))+'</div>'+
+      '<div class="auth-btns"><button class="auth-btn primary" onclick="doLogout()" style="flex:1">'+tt('logout')+'</button></div>';
+
+    menuPanel.classList.remove('hidden');
+    const menuItems = [ {key:'editProfile', fn:'toggleEditProfile'} ];
+    menuItems.push({key:'adminsListMenu', fn:'openAdminsListPanel'});
+    if(session.isOwner){
+      menuItems.push({key:'ownerPasswordKey', fn:'openOwnerPanel'});
+      menuItems.push({key:'adminPasswordsMenu', fn:'openAdminCodesPanel'});
+      menuItems.push({key:'manageMembersMenu', fn:"openManagePanel('member')"});
+      menuItems.push({key:'manageAdminsMenu', fn:"openManagePanel('admin')"});
+    }
+    let menuHtml = '';
+    menuItems.forEach((it,i)=>{
+      const isEditRow = it.key==='editProfile';
+      const isLastVisibleEdge = (i===menuItems.length-1) && !(isEditRow && editProfileOpen);
+      menuHtml +=
+        '<div class="set-item"'+(isLastVisibleEdge?' style="margin-bottom:0;"':'')+' onclick="'+(it.fn.endsWith(')')?it.fn:it.fn+'()')+'">'+
+          '<div><div class="lbl">'+tt(it.key)+'</div></div>'+
+          '<div class="profile-menu-chevron">'+(isEditRow&&editProfileOpen?'⌄':'›')+'</div>'+
+        '</div>';
+      if(isEditRow && editProfileOpen){
+        const avInner = session.avatarUrl ? '<img src="'+session.avatarUrl+'">' : session.username.slice(0,1).toUpperCase();
+        menuHtml +=
+          '<div class="edit-profile-inline">'+
+            '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:18px;">'+
+              '<div class="avatar-circle" style="width:84px;height:84px;font-size:30px;">'+avInner+'</div>'+
+              '<button class="auth-btn" onclick="openAvatarChooser()">'+tt('changePhoto')+'</button>'+
+            '</div>'+
+            '<div class="field"><label>'+tt('firstName')+'</label><input id="epFirst" value="'+escH(session.firstName||'')+'"></div>'+
+            '<div class="field"><label>'+tt('lastName')+'</label><input id="epLast" value="'+escH(session.lastName||'')+'"></div>'+
+            '<div class="field"><label>'+tt('username')+'</label><input id="epUser" value="'+escH(session.username||'')+'"></div>'+
+            '<div class="form-err" id="epErr"></div>'+
+            '<button class="form-submit" onclick="saveEditProfile()">'+tt('saveBtn')+'</button>'+
+            '<button class="auth-btn" style="margin-top:12px;width:100%;color:#ff8f97;" onclick="deleteMyAccount()">'+tt('deleteAccountMenu')+'</button>'+
+          '</div>';
+      }
+    });
+    menuPanel.innerHTML = menuHtml;
+
+    devicesPanel.classList.remove('hidden');
+    renderDevices();
+  } else {
+    hero.innerHTML =
+      '<div class="avatar-circle">?</div>'+
+      '<div style="font-weight:700;font-size:16px;">'+tt('welcome')+'</div>'+
+      '<div class="auth-btns">'+
+        '<button class="auth-btn" id="btnSignIn">'+tt('signIn')+'</button>'+
+        '<button class="auth-btn primary" id="btnSignUp">'+tt('signUp')+'</button>'+
+      '</div>'+
+      '<div class="auth-form" id="authFormWrap"></div>';
+    menuPanel.classList.add('hidden'); menuPanel.innerHTML='';
+    devicesPanel.classList.add('hidden');
+    document.getElementById('btnSignIn').onclick = ()=> toggleAuthForm('signin');
+    document.getElementById('btnSignUp').onclick = ()=> toggleAuthForm('signup');
+    if(authMode) renderAuthForm();
+  }
+}
+function toggleEditProfile(){
+  editProfileOpen = !editProfileOpen;
+  renderProfile();
+}
+async function saveEditProfile(){
+  const first = document.getElementById('epFirst').value.trim();
+  const last = document.getElementById('epLast').value.trim();
+  const uname = cleanText(document.getElementById('epUser').value);
+  const err = document.getElementById('epErr');
+  if(!first||!last||!uname){ err.textContent=tt('fillAll'); return; }
+  if(!/^[A-Za-z0-9_]+$/.test(uname)){ err.textContent=tt('usernameInvalid'); return; }
+
+  let data;
+  try{
+    const res = await authFetch('/api/auth/profile', {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ firstName:first, lastName:last, username:uname })
+    });
+    data = await res.json();
+  }catch(e){
+    err.textContent = tt('networkError'); return;
+  }
+  if(!data || !data.ok){ err.textContent = (data && data.message) || tt('usernameTaken'); return; }
+
+  session = accountToSession(data.account);
+  await sset('session', session, false);
+
+  editProfileOpen = false;
+  renderAll();
+  toast(tt('toastProfileUpdated'));
+}
+async function deleteMyAccount(){
+  if(!confirm(tt('confirmDeleteAccount'))) return;
+  try{
+    await authFetch('/api/auth/account', { method:'DELETE' });
+  }catch(e){
+    // حتی اگر شبکه لحظه‌ای قطع بود، همچنان کاربر را از این مرورگر خارج
+    // می‌کنیم؛ توکن قدیمی دیگر معتبر نخواهد بود.
+  }
+  setAuthToken(null);
+  session = { username:null, firstName:'', lastName:'', phone:'', isAdmin:false, isOwner:false, avatarUrl:null };
+  editProfileOpen = false;
+  renderAll();
+  toast(tt('toastAccountDeleted'));
+}
+function toggleAuthForm(mode){
+  authMode = (authMode===mode) ? null : mode;
+  renderAuthForm();
+}
+function renderAuthForm(){
+  const wrap = document.getElementById('authFormWrap');
+  if(!wrap) return;
+  if(!authMode){ wrap.classList.remove('open'); wrap.innerHTML=''; return; }
+
+  if(authMode==='signin'){
+    wrap.innerHTML =
+      '<div class="field"><label>'+tt('phoneOrUsername')+'</label><input id="siIdentifier" placeholder="'+tt('identifierPlaceholder')+'"></div>'+
+      '<div class="field"><label>'+tt('password')+'</label>'+passInputHTML('siPass')+'</div>'+
+      '<div class="form-err" id="siErr"></div>'+
+      '<button class="form-submit" onclick="doSignIn()">'+tt('signInBtn')+'</button>'+
+      '<button class="auth-btn" style="width:100%;margin-top:10px;" onclick="openForgot()">'+tt('forgotLink')+'</button>';
+  } else if(authMode==='forgot'){
+    renderForgot(wrap);
+  } else if(authMode==='signup'){
+    const pf = pendingSignup || {};
+    wrap.innerHTML =
+      '<div class="auth-btns" style="margin-bottom:14px;">'+
+        '<button class="auth-btn'+(signupRole==='admin'?' selected':'')+'" id="roleAdminBtn" onclick="setSignupRole(\'admin\')">'+tt('signupAsAdmin')+'</button>'+
+        '<button class="auth-btn'+(signupRole==='member'?' selected':'')+'" id="roleMemberBtn" onclick="setSignupRole(\'member\')">'+tt('signupAsMember')+'</button>'+
+      '</div>'+
+      '<div class="field"><label>'+tt('firstName')+'</label><input id="suFirst" value="'+escH(pf.firstName||'')+'"></div>'+
+      '<div class="field"><label>'+tt('lastName')+'</label><input id="suLast" value="'+escH(pf.lastName||'')+'"></div>'+
+      '<div class="field"><label>'+tt('username')+'</label><input id="suUser" placeholder="'+tt('usernamePlaceholder')+'" value="'+escH(pf.username||'')+'"></div>'+
+      '<div class="field"><label>'+tt('phoneNumber')+'</label><input id="suPhone" placeholder="'+tt('phonePlaceholder')+'" value="'+escH(pf.phoneRaw||'')+'"></div>'+
+      '<div class="field'+(signupRole==='admin'?'':' hidden')+'" id="adminCodeField"><label>'+tt('adminCodeLabel')+'</label><input id="suAdminCode" value="'+escH(pf.adminCode||'')+'"></div>'+
+      '<div class="field"><label>'+tt('password')+'</label>'+
+        passInputHTML('suPass', 'maxlength="16" oninput="updatePassStrength(\'suPass\',\'suPassBar\',\'suPassLabel\')"')+
+        '<div class="pass-strength"><div class="pass-strength-bar" id="suPassBar"></div></div>'+
+        '<div class="pass-strength-label" id="suPassLabel"></div>'+
+        '<div class="pass-rules-hint">'+tt('passwordRulesHint')+'</div>'+
+      '</div>'+
+      '<div class="form-err" id="suErr"></div>'+
+      '<button class="form-submit" onclick="doSignUpContinue()">'+tt('continueW')+'</button>';
+    const suPassInput = document.getElementById('suPass');
+    if(suPassInput && pf.password) suPassInput.value = pf.password;
+  } else if(authMode==='otp'){
+    const methods = [
+      {key:'bale', label:tt('deliveryBale')},
+      {key:'rubika', label:tt('deliveryRubika')},
+      {key:'owner', label:tt('deliveryOwner')},
+    ];
+    if(otpStage==='choose'){
+      wrap.innerHTML =
+        '<div class="lbl" style="text-align:center;margin-bottom:14px;">'+tt('otpChooseTitle')+'</div>'+
+        '<div class="otp-method-list">'+
+          methods.map(m=>'<button class="auth-btn" style="width:100%;margin-bottom:10px;" onclick="chooseOtpMethod(\''+m.key+'\')">'+m.label+'</button>').join('')+
+        '</div>'+
+        '<button class="auth-btn" style="width:100%;margin-top:4px;" onclick="otpWrongNumber()">'+tt('backBtn')+'</button>';
+      return;
+    }
+    // otpStage === 'entry'
+    const botLink = BOT_DEEP_LINKS[otpDeliveryMethod];
+    wrap.innerHTML =
+      '<div class="lbl" style="text-align:center;margin-bottom:6px;">'+tt('otpTitle')+'</div>'+
+      '<div class="otp-phone-row">'+
+        '<span style="direction:ltr;">'+escH((pendingSignup&&pendingSignup.phone)||'')+'</span>'+
+        '<button class="chip-btn" onclick="otpWrongNumber()">'+tt('wrongNumberBtn')+'</button>'+
+      '</div>'+
+      '<div class="dim" style="text-align:center;font-size:12px;margin:8px 0;" id="otpMethodNote">'+otpMethodNoteText()+'</div>'+
+      (botLink ? '<div style="text-align:center;margin-bottom:10px;"><a href="'+botLink+'" target="_blank" rel="noopener" class="chip-btn" style="text-decoration:none;display:inline-block;">'+tt('openBotBtn')+'</a></div>' : '')+
+      buildOtpBoxesHtml()+
+      '<div class="dim" style="text-align:center;font-size:12.5px;margin:10px 0;" id="otpCountdownWrap"></div>'+
+      '<div class="form-err" id="otpErr"></div>'+
+      '<button class="form-submit" onclick="doVerifyOtp()">'+tt('verifyAndCreate')+'</button>'+
+      '<button class="auth-btn" style="width:100%;margin-top:10px;" onclick="backToMethodChoice()">'+tt('changeMethodBtn')+'</button>';
+    setTimeout(()=>{ attachOtpBoxListeners(wrap); },50);
+    // اگه از قبل روش انتخاب شده (مثلاً برگشتیم از یه تلاش ناموفق)، شمارش
+    // معکوسِ در حال اجرا رو دوباره نشون بده (اگه هنوز فعاله).
+    if(otpDeliveryMethod && otpDeliveryMethod!=='owner') restartCountdownDisplay();
+  } else if(authMode==='avatar'){
+    const initials = pendingSignup ? pendingSignup.firstName.slice(0,1).toUpperCase() : '?';
+    const previewInner = avatarPickerImg ? '<img src="'+avatarPickerImg+'">' : '<span>'+initials+'</span>';
+    wrap.innerHTML =
+      '<div class="lbl" style="text-align:center;margin-bottom:14px;">'+tt('choosePhotoTitle')+'</div>'+
+      '<div class="avatar-picker">'+
+        '<div class="avatar-preview" id="avatarPreview">'+previewInner+'</div>'+
+        '<div class="avatar-picker-btns">'+
+          '<button class="auth-btn" onclick="pickAvatarFrom(\'gallery\')">'+tt('chooseFromGallery')+'</button>'+
+          '<button class="auth-btn" onclick="pickAvatarFrom(\'camera\')">'+tt('chooseFromCamera')+'</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="auth-btns" style="margin-top:14px;">'+
+        '<button class="auth-btn" onclick="skipAvatar()">'+tt('skipBtn')+'</button>'+
+        '<button class="auth-btn primary" onclick="confirmAvatar()">'+tt('saveContinue')+'</button>'+
+      '</div>';
+  }
+  wrap.classList.add('open');
+}
+function openAvatarChooser(){
+  const ov = document.getElementById('avatarChooserOverlay');
+  ov.innerHTML =
+    '<div class="modal-box glass">'+
+      '<div class="lbl" style="text-align:center;margin-bottom:16px;">'+tt('choosePhotoTitle')+'</div>'+
+      '<div class="avatar-picker-btns">'+
+        '<button class="auth-btn" onclick="closeAvatarChooser(); pickAvatarFrom(\'gallery\', true)">'+tt('chooseFromGallery')+'</button>'+
+        '<button class="auth-btn" onclick="closeAvatarChooser(); pickAvatarFrom(\'camera\', true)">'+tt('chooseFromCamera')+'</button>'+
+        '<button class="auth-btn" onclick="closeAvatarChooser()">'+tt('cancelBtn')+'</button>'+
+      '</div>'+
+    '</div>';
+  ov.classList.remove('hidden');
+  anyModalOpen = true;
+  ov.onclick = (ev)=>{ if(ev.target===ov) closeAvatarChooser(); };
+}
+function closeAvatarChooser(){
+  const ov = document.getElementById('avatarChooserOverlay');
+  ov.classList.add('hidden');
+  ov.innerHTML = '';
+  anyModalOpen = false;
+}
+function pickAvatarFrom(src, directProfile){
+  const inp = document.getElementById(src==='camera' ? 'avatarFileCamera' : 'avatarFileGallery');
+  // تا وقتی که کاربر تو پنجره‌ی انتخاب فایل/دوربینِ خودِ سیستم‌عاملشه (که
+  // ممکنه طول بکشه)، رفرش دوره‌ای سایت نباید فرم ویرایش رو از زیرش پاک کنه.
+  anyModalOpen = true;
+  inp.onchange = async ()=>{
+    const f = inp.files[0];
+    anyModalOpen = false;
+    if(!f) return;
+    const img = await compressImage(f, 400, 0.85);
+    inp.value = '';
+    if(directProfile){
+      await updateOwnAvatar(img);
+    } else {
+      avatarPickerImg = img;
+      renderAuthForm();
+    }
+  };
+  inp.click();
+}
+async function updateOwnAvatar(img){
+  toast(tt('uploadingPhoto'));
+  try{
+    const res = await authFetch('/api/auth/avatar', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ avatarUrl: img })
+    });
+    const data = await res.json();
+    if(!data || !data.ok){ toast((data && data.message) || tt('networkError')); return; }
+    session = accountToSession(data.account);
+    renderAll();
+    toast(tt('toastAvatarUpdated'));
+  }catch(e){
+    toast(tt('networkError'));
+  }
+}
+
+// Convert Persian (۰-۹) and Arabic-Indic (٠-٩) digits to normal English digits.
+// Mobile Persian keyboards often type numbers in these forms, which breaks
+// any regex that only matches English digits (\d).
+function toEnglishDigits(str){
+  if(!str) return str;
+  const fa = '۰۱۲۳۴۵۶۷۸۹', ar = '٠١٢٣٤٥٦٧٨٩';
+  return String(str).replace(/[۰-۹٠-٩]/g, function(ch){
+    let i = fa.indexOf(ch);
+    if(i > -1) return i;
+    i = ar.indexOf(ch);
+    if(i > -1) return i;
+    return ch;
+  });
+}
+// Strip invisible characters some mobile keyboards insert automatically
+// (zero-width space/joiner, RTL/LTR marks) and normalize digits/whitespace.
+function cleanText(str){
+  if(!str) return '';
+  return toEnglishDigits(str).replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '').trim();
+}
+// Accepts 09xxxxxxxxx, 0098..., 98..., or +98... (with Persian/Arabic digits
+// and stray spaces/dashes) and returns the normalized +989xxxxxxxxx form.
+function normalizePhoneInput(raw){
+  let phone = cleanText(raw).replace(/[\s()-]/g, '');
+  if(/^0098/.test(phone)) phone = '+98' + phone.slice(4);
+  else if(/^98\d{10}$/.test(phone)) phone = '+' + phone;
+  else if(/^09\d{9}$/.test(phone)) phone = '+98' + phone.slice(1);
+  return phone;
+}
+
+/* ============ password: show/hide + strength meter + validation ============ */
+// آیکون‌های چشم دست‌طراحی‌شده با SVG (نه ایموجی/استیکر) — با currentColor
+// هماهنگ با رنگ متن دکمه می‌شن.
+const EYE_OPEN_SVG =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M2 12c2.4-4.6 6.2-7 10-7s7.6 2.4 10 7c-2.4 4.6-6.2 7-10 7s-7.6-2.4-10-7z"/>'+
+    '<circle cx="12" cy="12" r="3"/>'+
+  '</svg>';
+const EYE_CLOSED_SVG =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M3.5 12.5C5.7 8.7 8.9 6.5 12 6.5c1.1 0 2.2.25 3.3.75M20.5 11.5c-.7 1.3-1.6 2.5-2.7 3.5"/>'+
+    '<path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'+
+    '<path d="M6.2 16c-1-.75-1.9-1.7-2.7-3M15.3 17.2c-1 .3-2.1.5-3.3.5-3.1 0-6.3-2.2-8.5-6.2"/>'+
+    '<line x1="3" y1="3" x2="21" y2="21"/>'+
+  '</svg>';
+function passInputHTML(id, extraAttrs){
+  extraAttrs = extraAttrs || '';
+  return '<div class="pass-wrap">'+
+    '<input id="'+id+'" type="password" '+extraAttrs+'>'+
+    '<button type="button" class="pass-eye" tabindex="-1" onclick="togglePassVisibility(\''+id+'\', this)">'+EYE_OPEN_SVG+'</button>'+
+  '</div>';
+}
+function togglePassVisibility(id, btn){
+  const inp = document.getElementById(id);
+  if(!inp) return;
+  if(inp.type === 'password'){ inp.type = 'text'; btn.innerHTML = EYE_CLOSED_SVG; }
+  else { inp.type = 'password'; btn.innerHTML = EYE_OPEN_SVG; }
+}
+const PASS_CHARSET_RE = /^[A-Za-z0-9_@.-]{1,16}$/;
+function passwordStrength(pw){
+  let score = 0;
+  if(pw.length >= 8) score++;
+  if(pw.length >= 12) score++;
+  if(/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if(/[0-9]/.test(pw)) score++;
+  if(/[_@.\-]/.test(pw)) score++;
+  score = Math.min(score, 4);
+  const levels = [
+    { label: tt('passVeryWeak'), color:'#ff5f6d' },
+    { label: tt('passWeak'),     color:'#ff9f43' },
+    { label: tt('passMedium'),   color:'#f4c542' },
+    { label: tt('passStrong'),   color:'#34d67a' },
+    { label: tt('passVeryStrong'), color:'#22c55e' },
+  ];
+  return { score, pct:(score/4)*100, ...levels[score] };
+}
+function updatePassStrength(inputId, barId, labelId){
+  const inp = document.getElementById(inputId);
+  const bar = document.getElementById(barId);
+  const lbl = document.getElementById(labelId);
+  if(!inp || !bar || !lbl) return;
+  const pw = inp.value;
+  if(!pw){ bar.style.width='0%'; lbl.textContent=''; return; }
+  const s = passwordStrength(pw);
+  bar.style.width = s.pct + '%';
+  bar.style.background = s.color;
+  lbl.textContent = s.label;
+}
+// full rule check used on submit: 8-16 chars, allowed charset only,
+// at least one lowercase, one uppercase, one digit.
+function passwordError(pw){
+  if(pw.length < 8 || pw.length > 16) return tt('passwordTooShort');
+  if(!/^[A-Za-z0-9_@.-]+$/.test(pw)) return tt('passwordInvalidChars');
+  if(!/[a-z]/.test(pw) || !/[A-Z]/.test(pw) || !/[0-9]/.test(pw)) return tt('passwordNeedsMix');
+  return null;
+}
+
+/* ============ forgot password ============ */
+let forgot = null; // { stage, identifier, maskedPhone, method, resetToken, busy }
+function openForgot(){
+  forgot = { stage:'id', identifier:'' };
+  authMode = 'forgot';
+  renderAuthForm();
+}
+function forgotGo(stage){
+  forgot.stage = stage;
+  renderAuthForm();
+}
+function renderForgot(wrap){
+  const f = forgot;
+  const title = (t)=>'<div class="lbl" style="text-align:center;margin-bottom:14px;">'+t+'</div>';
+  const btn = (label, fn, primary)=>'<button class="'+(primary?'form-submit':'auth-btn')+'" style="width:100%;margin-top:10px;" onclick="'+fn+'">'+label+'</button>';
+  const errBox = '<div class="form-err" id="fpErr"></div>';
+  const phoneLine = '<div class="dim" style="text-align:center;margin-bottom:10px;">'+tt('resetSentTo')+' <span style="direction:ltr;display:inline-block;">'+escH(f.maskedPhone||'')+'</span></div>';
+
+  if(f.stage==='id'){
+    wrap.innerHTML = title(tt('forgotTitle'))+
+      '<div class="field"><label>'+tt('phoneOrUsername')+'</label><input id="fpId" value="'+escH(f.identifier)+'" placeholder="'+tt('identifierPlaceholder')+'"></div>'+
+      errBox+btn(tt('continueW'),'forgotLookup()',true)+
+      btn(tt('backBtn'),"authMode='signin';renderAuthForm()");
+  } else if(f.stage==='method'){
+    wrap.innerHTML = title(tt('otpChooseTitle'))+phoneLine+
+      btn(tt('deliveryBale'),"forgotSend('bale')")+
+      btn(tt('deliveryRubika'),"forgotSend('rubika')")+
+      btn(tt('deliveryOwner'),"forgotSend('owner')")+
+      errBox+btn(tt('backBtn'),"forgotGo('id')");
+  } else if(f.stage==='code'){
+    wrap.innerHTML = title(tt('otpTitle'))+phoneLine+
+      (f.method==='owner' ? '<div class="dim" style="text-align:center;font-size:12px;">'+tt('otpOwnerNote')+'</div>' : '')+
+      buildOtpBoxesHtml()+errBox+
+      btn(tt('resetVerify'),'forgotVerify()',true)+
+      (f.method==='owner' ? '' : btn(tt('resendBtn'),"forgotSend('"+f.method+"')"))+
+      btn(tt('changeMethodBtn'),"forgotGo('method')");
+    attachOtpBoxListeners(wrap, forgotVerify);
+  } else if(f.stage==='verified'){
+    wrap.innerHTML = title(tt('resetVerified')+' ✓')+errBox+
+      btn(tt('resetEnter'),'forgotEnter()',true)+
+      btn(tt('resetChange'),"forgotGo('newpass')");
+  } else {
+    wrap.innerHTML = title(tt('resetChange'))+
+      '<div class="field"><label>'+tt('newPass')+'</label>'+
+        passInputHTML('fpPass','maxlength="16" oninput="updatePassStrength(\'fpPass\',\'fpBar\',\'fpLabel\')"')+
+        '<div class="pass-strength"><div class="pass-strength-bar" id="fpBar"></div></div>'+
+        '<div class="pass-strength-label" id="fpLabel"></div>'+
+        '<div class="pass-rules-hint">'+tt('passwordRulesHint')+'</div></div>'+
+      '<div class="field"><label>'+tt('repeatPass')+'</label>'+passInputHTML('fpPass2','maxlength="16"')+'</div>'+
+      errBox+btn(tt('savePass'),'forgotSavePass()',true)+
+      btn(tt('backBtn'),"forgotGo('verified')");
+  }
+  wrap.classList.add('open');
+}
+async function forgotPost(path, body){
+  if(forgot.busy) return null;
+  forgot.busy = true;
+  let data = null;
+  try{
+    const res = await fetch('/api/auth/reset/'+path, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    data = await res.json();
+  }catch(e){}
+  forgot.busy = false;
+  if(!data || !data.ok){
+    const err = document.getElementById('fpErr');
+    if(err) err.textContent = (data && data.message) || tt('networkError');
+    return null;
+  }
+  return data;
+}
+async function forgotLookup(){
+  const raw = cleanText(document.getElementById('fpId').value);
+  if(!raw){ document.getElementById('fpErr').textContent = tt('fillAll'); return; }
+  forgot.identifier = /^[+0-9\s()-]+$/.test(raw) ? normalizePhoneInput(raw) : raw;
+  const data = await forgotPost('lookup', { identifier: forgot.identifier });
+  if(data){ forgot.maskedPhone = data.maskedPhone; forgotGo('method'); }
+}
+async function forgotSend(method){
+  const data = await forgotPost('send', { identifier: forgot.identifier, method });
+  if(data){ forgot.method = method; forgotGo('code'); toast(method==='owner' ? tt('otpOwnerNote') : tt('otpCodeToast')()); }
+}
+async function forgotVerify(){
+  const wrap = document.getElementById('authFormWrap');
+  const otpRow = wrap && wrap.querySelector('.otp-row');
+  if(!otpRow || forgot.busy) return;
+  const code = Array.from(wrap.querySelectorAll('.otpd')).map(i=>i.value).join('');
+  if(code.length!==6){ document.getElementById('fpErr').textContent = tt('otpIncomplete'); return; }
+  document.getElementById('fpErr').textContent = '';
+
+  const titleEl = wrap.querySelector('.lbl');
+  titleEl.textContent = tt('verifyingTitle');
+  wrap.querySelectorAll('button').forEach(b=> b.style.display='none');
+  const ringWrap = startOtpRing(otpRow, code);
+
+  const [data] = await Promise.all([
+    forgotPost('verify', { identifier: forgot.identifier, code }),
+    new Promise(resolve=>setTimeout(resolve, MIN_VERIFY_ANIM_MS))
+  ]);
+  const ok = !!data;
+  ringWrap.querySelector('.otp-ring').classList.add(ok ? 'success' : 'fail');
+  collapseChipsToResult(ringWrap, ok);
+  titleEl.textContent = ok ? tt('verifiedTitle') : tt('otpWrong');
+  if(ok) forgot.resetToken = data.resetToken;
+
+  setTimeout(()=>{
+    // اگر در این فاصله صفحه عوض شده، کاری نکن
+    if(!ringWrap.isConnected){ if(ok && forgot) forgotGo('verified'); return; }
+    if(ok){ forgotGo('verified'); return; }
+    ringWrap.outerHTML = buildOtpBoxesHtml();
+    wrap.querySelectorAll('button').forEach(b=> b.style.display='');
+    titleEl.textContent = tt('otpTitle');
+    attachOtpBoxListeners(wrap, forgotVerify);
+  }, 1300);
+}
+async function forgotFinish(data, message){
+  setAuthToken(data.token);
+  session = accountToSession(data.account);
+  await registerDevice(session.username);
+  forgot = null; authMode = null;
+  renderAll();
+  toast(message);
+}
+async function forgotEnter(){
+  const data = await forgotPost('login', { resetToken: forgot.resetToken });
+  if(data) await forgotFinish(data, tt('toastWelcomeUser')(data.account.username));
+}
+async function forgotSavePass(){
+  const p1 = document.getElementById('fpPass').value;
+  const p2 = document.getElementById('fpPass2').value;
+  const err = document.getElementById('fpErr');
+  const bad = passwordError(p1) || (p1!==p2 ? tt('passMismatch') : null);
+  if(bad){ err.textContent = bad; return; }
+  const data = await forgotPost('password', { resetToken: forgot.resetToken, password: p1 });
+  if(data) await forgotFinish(data, tt('passChanged'));
+}
+
+async function doSignIn(){
+  const raw = cleanText(document.getElementById('siIdentifier').value);
+  const pass = document.getElementById('siPass').value;
+  const err = document.getElementById('siErr');
+  if(!raw || !pass){ err.textContent = tt('fillAll'); return; }
+  let data;
+  try{
+    const res = await fetch('/api/auth/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ identifier: raw, password: pass })
+    });
+    data = await res.json();
+  }catch(e){
+    err.textContent = tt('networkError'); return;
+  }
+  if(!data || !data.ok){ err.textContent = (data && data.message) || tt('notRegistered'); return; }
+
+  setAuthToken(data.token);
+  session = accountToSession(data.account);
+  await registerDevice(session.username);
+  authFetch('/api/auth/heartbeat', { method:'POST' }).catch(()=>{});
+  authMode=null;
+  renderAll();
+  toast(tt('toastWelcomeUser')(session.username));
+}
+
+function setSignupRole(role){
+  signupRole = role;
+  const adminBtn = document.getElementById('roleAdminBtn');
+  const memberBtn = document.getElementById('roleMemberBtn');
+  if(adminBtn) adminBtn.classList.toggle('selected', role==='admin');
+  if(memberBtn) memberBtn.classList.toggle('selected', role==='member');
+  const codeField = document.getElementById('adminCodeField');
+  if(codeField) codeField.classList.toggle('hidden', role!=='admin');
+}
+function otpMethodNoteText(){
+  if(otpDeliveryMethod==='bale') return tt('otpBaleNote');
+  if(otpDeliveryMethod==='rubika') return tt('otpRubikaNote');
+  if(otpDeliveryMethod==='owner') return tt('otpOwnerNote');
+  return '';
+}
+function chooseOtpMethod(method){
+  otpDeliveryMethod = method;
+  otpStage = 'entry';
+  renderAuthForm();
+  if(method==='bale') sendBaleOtp();
+  else if(method==='rubika') sendRubikaOtp();
+  // 'owner' نیازی به ارسال خودکار نداره — خود مالک دستی کد رو تولید و می‌ده.
+}
+function backToMethodChoice(){
+  clearInterval(otpCountdownInterval);
+  otpStage = 'choose';
+  renderAuthForm();
+}
+// اطلاعاتی که تا الان تو فرم ثبت‌نام وارد شده (pendingSignup) از دست
+// نمی‌ره — چون هنوز پاک نشده، فرم با همون مقادیر دوباره پر می‌شه.
+function otpWrongNumber(){
+  clearInterval(otpCountdownInterval);
+  authMode = 'signup';
+  renderAuthForm();
+}
+async function sendBaleOtp(){
+  if(!pendingSignup) return;
+  const note = document.getElementById('otpMethodNote');
+  if(note) note.textContent = tt('sendingCode');
+  const result = await requestOtpFromServer(pendingSignup.phone, OTP_API.sendBale);
+  if(!document.getElementById('otpMethodNote')) return;
+  if(otpDeliveryMethod!=='bale') return;
+  document.getElementById('otpMethodNote').textContent = result.ok ? tt('otpBaleNote') : (result.message || tt('phoneInvalid'));
+  if(result.ok) startOtpCountdown(60); else showResendNow();
+}
+async function sendRubikaOtp(){
+  if(!pendingSignup) return;
+  const note = document.getElementById('otpMethodNote');
+  if(note) note.textContent = tt('sendingCode');
+  const result = await requestOtpFromServer(pendingSignup.phone, OTP_API.sendRubika);
+  if(!document.getElementById('otpMethodNote')) return;
+  if(otpDeliveryMethod!=='rubika') return;
+  document.getElementById('otpMethodNote').textContent = result.ok ? tt('otpRubikaNote') : (result.message || tt('phoneInvalid'));
+  if(result.ok) startOtpCountdown(60); else showResendNow();
+}
+// شمارش معکوس واقعی (دقیقه:ثانیه) برای ارسال دوباره‌ی کد. فقط برای
+// روش‌های خودکار (بله/روبیکا) — روش «مالک» شمارش نداره چون دستیه.
+function startOtpCountdown(seconds){
+  clearInterval(otpCountdownInterval);
+  let remaining = seconds;
+  function tick(){
+    const el = document.getElementById('otpCountdownWrap');
+    if(!el){ clearInterval(otpCountdownInterval); return; }
+    if(remaining<=0){
+      clearInterval(otpCountdownInterval);
+      showResendNow();
+      return;
+    }
+    const mm = String(Math.floor(remaining/60)).padStart(2,'0');
+    const ss = String(remaining%60).padStart(2,'0');
+    el.textContent = tt('resendCountdown')+' '+mm+':'+ss;
+    remaining--;
+  }
+  tick();
+  otpCountdownInterval = setInterval(tick, 1000);
+}
+function showResendNow(){
+  const el = document.getElementById('otpCountdownWrap');
+  if(!el) return;
+  el.innerHTML = '<button class="chip-btn" onclick="resendOtp()">'+tt('resendBtn')+'</button>';
+}
+function restartCountdownDisplay(){
+  // وقتی برمی‌گردیم به مرحله‌ی ورود کد (مثلاً بعد از یه تلاش ناموفق)، اگه
+  // قبلاً کد ارسال شده، فقط دکمه‌ی «ارسال دوباره» رو نشون بده (به‌جای
+  // شمارش از نو، که ممکنه کاربر رو گیج کنه).
+  showResendNow();
+}
+function resendOtp(){
+  if(otpDeliveryMethod==='bale') sendBaleOtp();
+  else if(otpDeliveryMethod==='rubika') sendRubikaOtp();
+}
+
+async function doSignUpContinue(){
+  const first = document.getElementById('suFirst').value.trim();
+  const last = document.getElementById('suLast').value.trim();
+  const user = cleanText(document.getElementById('suUser').value);
+  const phoneRaw = document.getElementById('suPhone').value;
+  const phone = normalizePhoneInput(phoneRaw);
+  const pass = document.getElementById('suPass').value;
+  const err = document.getElementById('suErr');
+
+  if(!first||!last||!user||!phone||!pass){ err.textContent=tt('fillAll'); return; }
+  if(!/^[A-Za-z0-9_]+$/.test(user)){ err.textContent=tt('usernameInvalid'); return; }
+  if(!/^\+[1-9]\d{7,14}$/.test(phone)){ err.textContent=tt('phoneInvalid'); return; }
+  const passErr = passwordError(pass);
+  if(passErr){ err.textContent = passErr; return; }
+
+  let adminCode = '';
+  if(signupRole==='admin'){
+    adminCode = cleanText(document.getElementById('suAdminCode').value);
+    if(!adminCode){ err.textContent = tt('adminCodeRequired'); return; }
+    try{
+      const codeChk = await fetch('/api/auth/check-admin-code', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ code: adminCode })
+      });
+      const codeData = await codeChk.json();
+      if(!codeData || !codeData.ok){ err.textContent = (codeData && codeData.message) || tt('adminCodeRequired'); return; }
+    }catch(e){
+      err.textContent = tt('networkError'); return;
+    }
+  }
+
+  try{
+    const chk = await fetch('/api/auth/check-username?username='+encodeURIComponent(user));
+    const chkData = await chk.json();
+    if(chkData && chkData.ok && chkData.available===false){ err.textContent=tt('usernameTaken'); return; }
+  }catch(e){
+    err.textContent = tt('networkError'); return;
+  }
+  // اگر این شماره قبلاً حساب دارد، همین‌جا (قبل از مرحله‌ی کد) خطا بده.
+  try{
+    const res = await fetch('/api/auth/check-phone?phone='+encodeURIComponent(phone));
+    const data = await res.json();
+    if(data && data.ok && data.available===false){ err.textContent=tt('phoneTaken'); return; }
+  }catch(e){
+    err.textContent = tt('networkError'); return;
+  }
+
+  // رمز خام فقط در حافظه (نه هیچ حافظه‌ی دائمی) تا لحظه‌ی نهایی نگه داشته
+  // می‌شود؛ حساب واقعی وقتی ساخته می‌شود که finalizeSignup به سرور بفرستدش
+  // و سرور خودش هش کند.
+  pendingSignup = { firstName:first, lastName:last, username:user, phone, phoneRaw, password: pass, role: signupRole, adminCode };
+
+  // این اطلاعات (بدون رمز) رو به سرور می‌فرستیم تا مالک از پنل «کلید
+  // رمزهای عبور» ببینه این شخص الان در حال ثبت‌نام و منتظر کده.
+  fetch('/api/auth/pending-signup', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ firstName:first, lastName:last, username:user, phone, role:signupRole })
+  }).catch(()=>{});
+
+  // اول باید روش دریافت کد رو انتخاب کنه؛ هیچ ارسال خودکاری اینجا انجام
+  // نمی‌شه (چون ممکنه بخواد از روش «مالک» استفاده کنه، نه یه ربات پیام‌رسان).
+  pendingOtp = null;
+  otpDeliveryMethod = null;
+  otpStage = 'choose';
+  authMode = 'otp';
+  renderAuthForm();
+}
+
+function buildOtpBoxesHtml(){
+  return '<div class="otp-row">'+
+    '<input maxlength="1" inputmode="numeric" autocomplete="one-time-code" class="otpd">'+
+    '<input maxlength="1" inputmode="numeric" class="otpd">'+
+    '<input maxlength="1" inputmode="numeric" class="otpd">'+
+    '<input maxlength="1" inputmode="numeric" class="otpd">'+
+    '<input maxlength="1" inputmode="numeric" class="otpd">'+
+    '<input maxlength="1" inputmode="numeric" class="otpd">'+
+  '</div>';
+}
+function attachOtpBoxListeners(wrap, onComplete = doVerifyOtp){
+  const inputs = wrap.querySelectorAll('.otpd');
+  inputs.forEach((inp,i)=>{
+    inp.addEventListener('input', ()=>{
+      inp.value = toEnglishDigits(inp.value).replace(/\D/g,'').slice(0,1);
+      inp.classList.toggle('filled', !!inp.value);
+      if(inp.value && inputs[i+1]) inputs[i+1].focus();
+      const allFilled = Array.from(inputs).every(x=>x.value);
+      if(allFilled) onComplete();
+    });
+    inp.addEventListener('keydown', (ev)=>{
+      if(ev.key==='Backspace' && !inp.value && inputs[i-1]) inputs[i-1].focus();
+    });
+  });
+  if(inputs[0]){
+    inputs[0].addEventListener('paste', (ev)=>{
+      const text = toEnglishDigits((ev.clipboardData || window.clipboardData).getData('text')).replace(/\D/g,'').slice(0,6);
+      if(!text) return;
+      ev.preventDefault();
+      [...text].forEach((d,i)=>{ if(inputs[i]){ inputs[i].value=d; inputs[i].classList.add('filled'); } });
+      inputs[Math.min(text.length,6)-1].focus();
+      if(text.length===6) onComplete();
+    });
+    inputs[0].focus();
+  }
+}
+
+function startOtpRing(otpRow, digits){
+  const ringWrap = document.createElement('div');
+  ringWrap.className = 'otp-ring-wrap';
+  ringWrap.id = 'otpRingWrap';
+  ringWrap.innerHTML = '<div class="otp-ring" id="otpRing"></div>';
+  otpRow.replaceWith(ringWrap);
+
+  // هر رقم داخل یه لایه‌ی «مدارگرد» جدا قرار می‌گیره که پیوسته دور دایره
+  // می‌چرخه (هم‌جهت با خط‌چین)؛ خودِ کادر رقم برعکسش می‌چرخه تا عدد همیشه
+  // رو به بالا و خوانا بمونه، نه این‌که فقط خط‌چین بچرخه و کادرها ثابت باشن.
+  digits.split('').forEach((d,i)=>{
+    const orbit = document.createElement('div');
+    orbit.className = 'otp-orbit-wrap';
+    orbit.style.animationDelay = (-(i/6)*1.4)+'s'; // آفست منفی = هرکدوم از زاویه‌ی خودش شروع می‌شه
+    const chip = document.createElement('div');
+    chip.className = 'otp-chip';
+    chip.textContent = d;
+    chip.style.animationDelay = (i*0.05)+'s';
+    orbit.appendChild(chip);
+    ringWrap.appendChild(orbit);
+  });
+  return ringWrap;
+}
+
+let otpVerifying = false;
+const MIN_VERIFY_ANIM_MS = 3000; // حداقل زمان چرخش حلقه (≈۲ دور کامل با چرخش ۱.۴ ثانیه‌ای)
+async function doVerifyOtp(){
+  if(otpVerifying) return;
+  const wrap = document.getElementById('authFormWrap');
+  if(!wrap) return;
+  const otpRow = wrap.querySelector('.otp-row');
+  if(!otpRow) return;
+  const inputs = Array.from(wrap.querySelectorAll('.otpd'));
+  const digits = inputs.map(i=>i.value).join('');
+  const err = document.getElementById('otpErr');
+  if(digits.length!==6){ if(err) err.textContent=tt('otpIncomplete'); return; }
+  if(!pendingSignup || !pendingSignup.phone){
+    if(err) err.textContent = tt('otpWrong');
+    return;
+  }
+  otpVerifying = true;
+  if(err) err.textContent = '';
+
+  const titleEl = wrap.querySelector('.lbl');
+  const methodNote = document.getElementById('otpMethodNote');
+  const submitBtn = wrap.querySelector('.form-submit');
+  const prevTitle = titleEl ? titleEl.textContent : tt('otpTitle');
+  const prevNote = methodNote ? methodNote.textContent : otpMethodNoteText();
+  if(titleEl) titleEl.textContent = tt('verifyingTitle');
+  if(methodNote) methodNote.textContent = tt('verifyingSub');
+  if(submitBtn) submitBtn.style.display = 'none';
+
+  const ringWrap = startOtpRing(otpRow, digits);
+
+  // حداقل ۳ ثانیه (با چرخش ۱.۴ ثانیه‌ای یعنی حداقل ۲ دور کامل) صبر می‌کنیم،
+  // حتی اگه جواب سرور زودتر برسه — تا انیمیشن ناقص/بریده به‌نظر نرسه.
+  const minDelay = new Promise(resolve=>setTimeout(resolve, MIN_VERIFY_ANIM_MS));
+  const [verifyResult] = await Promise.all([
+    verifyOtpOnServer(pendingSignup.phone, digits),
+    minDelay
+  ]);
+  otpVerifying = false;
+
+  const ring = document.getElementById('otpRing');
+
+  if(verifyResult.ok){
+    pendingSignup.otpToken = verifyResult.otpToken;
+    if(ring) ring.classList.add('success');
+    collapseChipsToResult(ringWrap, true);
+    if(titleEl) titleEl.textContent = tt('verifiedTitle');
+    if(methodNote) methodNote.textContent = tt('verifiedSub');
+    clearInterval(otpCountdownInterval);
+    setTimeout(()=>{
+      avatarPickerImg = null;
+      authMode = 'avatar';
+      renderAuthForm();
+    }, 1300);
+  } else {
+    // برخلاف قبل، از این صفحه خارج نمی‌شیم و فرم دوباره ساخته نمی‌شه —
+    // فقط دایره چند لحظه قرمز می‌شه و بعد خانه‌ها خالی و آماده‌ی تلاش
+    // دوباره برمی‌گردن، بدون این‌که شماره/روش یا شمارش معکوس از دست بره.
+    if(ring) ring.classList.add('fail');
+    collapseChipsToResult(ringWrap, false);
+    if(titleEl) titleEl.textContent = tt('otpWrong');
+    if(methodNote) methodNote.textContent = verifyResult.message || tt('otpWrong');
+    setTimeout(()=>{
+      const ringWrapNow = document.getElementById('otpRingWrap');
+      if(ringWrapNow){
+        ringWrapNow.outerHTML = buildOtpBoxesHtml();
+        attachOtpBoxListeners(wrap);
+      }
+      if(titleEl) titleEl.textContent = prevTitle;
+      if(methodNote) methodNote.textContent = prevNote;
+      if(submitBtn) submitBtn.style.display = '';
+      const e2 = document.getElementById('otpErr');
+      if(e2) e2.textContent = verifyResult.message || tt('otpWrong');
+    }, 1300);
+  }
+}
+// وقتی نتیجه (درست/غلط) مشخص شد، ۶ کادر رقم رو به‌سمت مرکز دایره جمع
+// می‌کنه، محو می‌کنه، و یه کادر واحد هم‌اندازه با یک تیک سبز یا ضربدر
+// قرمز به‌جاش می‌ذاره.
+function collapseChipsToResult(ringWrap, ok){
+  const orbits = ringWrap.querySelectorAll('.otp-orbit-wrap');
+  // اول دقیقاً همون ماتریس فعلیِ لحظه‌ی چرخش رو می‌خونیم و به‌عنوان یه
+  // ترنسفورم ثابت جایگزین انیمیشن می‌کنیم — این‌طوری بدون هیچ پرشی متوقف
+  // می‌شه (برخلاف این‌که مستقیم animation:none بذاریم که برمی‌گرده به
+  // حالت اولیه و یه پرش دیده می‌شه).
+  orbits.forEach(o=>{
+    const frozen = getComputedStyle(o).transform;
+    o.style.animation = 'none';
+    o.style.transform = frozen;
+  });
+  void ringWrap.offsetWidth; // reflow، تا فریز بالا قبل از ترنزیشن زیر واقعاً اعمال بشه
+  orbits.forEach(o=>{
+    o.style.transition = 'transform .4s cubic-bezier(.4,0,.2,1), opacity .4s ease';
+    o.style.transform = 'translate(0,0) scale(.3)';
+    o.style.opacity = '0';
+    const chip = o.querySelector('.otp-chip');
+    if(chip) chip.style.animation = 'none';
+  });
+  setTimeout(()=>{
+    orbits.forEach(o=>o.remove());
+    const merged = document.createElement('div');
+    merged.className = 'otp-chip otp-merged '+(ok?'success':'fail');
+    merged.textContent = ok ? '✓' : '✗';
+    ringWrap.appendChild(merged);
+    requestAnimationFrame(()=>{ merged.classList.add('show'); });
+  }, 420);
+}
+function burstParticles(container, colors){
+  if(!container) return;
+  for(let i=0;i<18;i++){
+    const p = document.createElement('div');
+    p.className = 'otp-particle';
+    const angle = Math.random()*2*Math.PI;
+    const dist = 55 + Math.random()*65;
+    p.style.setProperty('--dx', (Math.cos(angle)*dist)+'px');
+    p.style.setProperty('--dy', (Math.sin(angle)*dist)+'px');
+    p.style.background = colors[i % colors.length];
+    p.style.animationDelay = (Math.random()*0.15)+'s';
+    container.appendChild(p);
+    setTimeout(()=>p.remove(), 1100);
+  }
+}
+function skipAvatar(){ avatarPickerImg = null; finalizeSignup(); }
+function confirmAvatar(){ finalizeSignup(); }
+async function finalizeSignup(){
+  if(!pendingSignup) return;
+  let data;
+  try{
+    const res = await fetch('/api/auth/signup', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        firstName: pendingSignup.firstName,
+        lastName: pendingSignup.lastName,
+        username: pendingSignup.username,
+        phone: pendingSignup.phone,
+        password: pendingSignup.password,
+        avatarUrl: avatarPickerImg || null,
+        role: pendingSignup.role,
+        adminCode: pendingSignup.adminCode || undefined,
+        otpToken: pendingSignup.otpToken,
+      })
+    });
+    data = await res.json();
+  }catch(e){
+    toast(tt('networkError'));
+    return;
+  }
+  if(!data || !data.ok){
+    // مثلاً شماره‌ای که تازه با آن کد گرفتی، همین حین ثبت‌نام یه نفر دیگه
+    // با همون شماره یا یوزرنیم جلو زده — برمی‌گردیم به فرم ثبت‌نام با خطا.
+    authMode = 'signup';
+    renderAuthForm();
+    const msg = (data && data.message) || tt('phoneInvalid');
+    const err = document.getElementById('suErr');
+    if(err) err.textContent = msg;
+    toast(msg); // تا حتماً دیده بشه، حتی اگه صفحه اسکرول شده باشه
+    return;
+  }
+
+  setAuthToken(data.token);
+  session = accountToSession(data.account);
+  await registerDevice(session.username);
+  authFetch('/api/auth/heartbeat', { method:'POST' }).catch(()=>{});
+
+  pendingSignup=null; pendingOtp=null; authMode=null; avatarPickerImg=null;
+  signupRole='member'; otpDeliveryMethod=null;
+  renderAll();
+  toast(tt('toastSignupSuccess'));
+}
+
+async function doLogout(){
+  try{ await authFetch('/api/auth/logout', { method:'POST' }); }catch(e){}
+  setAuthToken(null);
+  session = { username:null, firstName:'', lastName:'', phone:'', isAdmin:false, isOwner:false, avatarUrl:null };
+  editProfileOpen = false;
+  renderAll();
+  toast(tt('toastLogout'));
+}
+
+function simpleHash(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) >>> 0; }
+  return 'h'+h.toString(16);
+}
+
+async function registerDevice(username){
+  const dev = {
+    id: 'd_'+Date.now(), username,
+    device: /Android/i.test(navigator.userAgent) ? 'Android' : (/iPhone|iPad/i.test(navigator.userAgent) ? 'iOS' : (/Windows/i.test(navigator.userAgent) ? 'Windows' : (/Mac/i.test(navigator.userAgent) ? 'macOS' : 'Linux'))),
+    browser: /Chrome/i.test(navigator.userAgent) ? 'Chrome' : (/Safari/i.test(navigator.userAgent) ? 'Safari' : (/Firefox/i.test(navigator.userAgent) ? 'Firefox' : 'Browser')),
+    firstSeen: Date.now(), lastSeen: Date.now()
+  };
+  await sset('device', dev, false);
+}
+async function renderDevices(){
+  const dev = await sget('device', false);
+  const el = document.getElementById('devicesList');
+  if(!dev){ el.innerHTML=''; return; }
+  el.innerHTML = '<div class="session-card glass"><div>'+dev.device+' — '+dev.browser+'</div><span class="badge-you">'+tt('thisDevice')+'</span></div>'+
+    '<div class="dim" style="font-size:11px;margin-top:6px;padding:0 4px;">'+tt('deviceNote')+'</div>';
+}
+
+init();
+</script>
+</body>
+</html>
